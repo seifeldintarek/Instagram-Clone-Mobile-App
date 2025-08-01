@@ -1,0 +1,7 @@
+{
+  "@@locale": "fr",
+  "hello": "Bonjour!",
+  "@hello": {
+    "description": "Simple greeting"
+  }
+}

@@ -1,0 +1,90 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:instaclone/controller/navigationbar.dart';
+import 'package:instaclone/screens/login/Login.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+Future<Map<String, dynamic>?> getUserData(String? uid) async {
+  final doc =
+      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+  if (doc.exists) {
+    final data = doc.data()!;
+    return data;
+  }
+  return null;
+}
+
+String? getuid() {
+  final user = FirebaseAuth.instance.currentUser;
+  return user?.uid;
+}
+
+Future<String?> getCurrentUsername() async {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return null;
+
+  final doc =
+      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+  return doc.data()?['Username'];
+}
+
+SupabaseClient getSupabaseClient() {
+  final supabase = Supabase.instance.client;
+  return supabase;
+}
+
+void startNavigate(BuildContext context) {
+  Future.delayed(const Duration(milliseconds: 1000), () async {
+    // 🔐 Ensure Supabase has a session
+    final supabase = Supabase.instance.client;
+    if (supabase.auth.currentSession == null) {
+      final res = await supabase.auth.signInAnonymously();
+      if (res.user != null) {
+        print('✅ Supabase anonymous sign-in');
+      } else {
+        print('❌ Supabase sign-in failed');
+      }
+    }
+
+    // ✅ Firebase Auth listener
+    FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user == null) {
+        print('User is currently signed out! [Firebase]');
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const Login()),
+        );
+      } else {
+        print('User is signed in! [Firebase]');
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => Navbar()),
+        );
+      }
+    });
+  });
+}
+
+Future<void> resetPassword() async {
+  try {
+    final String uid = getuid()!;
+
+    DocumentSnapshot userDoc =
+        await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+    if (userDoc.exists) {
+      String email = userDoc['Email'];
+
+      // Step 4: Send reset password email
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+
+      print("Password reset email sent to $email");
+    } else {
+      print("User document not found in Firestore.");
+    }
+  } catch (e) {
+    print("Error while resetting password: $e");
+  }
+}

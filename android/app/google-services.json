@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "733519035541",
+    "project_id": "instaclone-9f4ff",
+    "storage_bucket": "instaclone-9f4ff.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:733519035541:android:3e099de8aba1ec0586ef9c",
+        "android_client_info": {
+          "package_name": "com.example.instagramy"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "733519035541-4p7nb7o5e5efl0dn4diiegq592td1af8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.instagramy",
+            "certificate_hash": "38d733dc280db1efb1a31194f533b78b51dcdb41"
+          }
+        },
+        {
+          "client_id": "733519035541-8uo0q5e5slk95je8nkl7nc0o9mmphugg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDAvgAnfl5XCzp-V1aN170GXoZbiwNpQI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "733519035541-8uo0q5e5slk95je8nkl7nc0o9mmphugg.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "733519035541-9qsj54q05n1in3ll0uv29ul42l34df2c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.instaclone"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,100 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:instaclone/core/default.dart';
+import 'package:instaclone/screens/start/widget.dart';
+
+Future<void> FollowandUnfollow(
+  String currentUserId,
+  String userId,
+  bool wantToFollow,
+) async {
+  final usersRef = FirebaseFirestore.instance.collection('users');
+
+  if (wantToFollow) {
+    // Get current user's username
+    final currentUserSnap = await usersRef.doc(currentUserId).get();
+    final currentUsername = currentUserSnap.data()?['Username'] ?? '';
+
+    // Get target user's username
+    final targetUserSnap = await usersRef.doc(userId).get();
+    final targetUsername = targetUserSnap.data()?['Username'] ?? '';
+
+    // Add current user to target's followers
+    await usersRef.doc(userId).collection('followers').doc(currentUserId).set({
+      'followedAt': FieldValue.serverTimestamp(),
+      'uid': currentUserId,
+      'Username': currentUsername,
+    });
+
+    // Add target user to current's following
+    await usersRef.doc(currentUserId).collection('following').doc(userId).set({
+      'followedAt': FieldValue.serverTimestamp(),
+      'uid': userId,
+      'Username': targetUsername,
+    });
+  } else {
+    // Unfollow logic
+    await usersRef
+        .doc(userId)
+        .collection('followers')
+        .doc(currentUserId)
+        .delete();
+
+    await usersRef
+        .doc(currentUserId)
+        .collection('following')
+        .doc(userId)
+        .delete();
+  }
+}
+
+Widget PopMenu_othes(String userId) {
+  return PopupMenuButton<String>(
+    icon: Icon(Icons.more_vert),
+    onSelected: (String value) {
+      if (value == 'unfollow') {
+        print('Unfollow pressed');
+        // Add your unfollow logic here
+      } else if (value == 'block') {
+        print('Block pressed');
+      } else if (value == 'report') {
+        print('Report pressed');
+      }
+    },
+    itemBuilder:
+        (BuildContext context) => <PopupMenuEntry<String>>[
+          PopupMenuItem<String>(
+            value: 'unfollow',
+            child: TextButton(
+              onPressed: () {
+                FollowandUnfollow(getuid()!, userId, false);
+              },
+              child: Text(
+                "Unfollow",
+                style: TextStyle(color: Reused.defaultColor(context)),
+              ),
+            ),
+          ),
+          PopupMenuItem<String>(
+            value: 'block',
+            child: TextButton(
+              onPressed: () {},
+              child: Text(
+                "Block",
+                style: TextStyle(color: Reused.defaultColor(context)),
+              ),
+            ),
+          ),
+          PopupMenuItem<String>(
+            value: 'report',
+            child: TextButton(
+              onPressed: () {},
+              child: Text(
+                "Report",
+                style: TextStyle(color: Reused.defaultColor(context)),
+              ),
+            ),
+          ),
+        ],
+  );
+}
