@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/start/Widget.dart';
 
-class Logo extends StatefulWidget {
-  const Logo({super.key});
+class Splash extends StatefulWidget {
+  const Splash({super.key});
 
   @override
-  State<Logo> createState() => _LogoState();
+  State<Splash> createState() => _SplashState();
 }
 
-class _LogoState extends State<Logo> {
+class _SplashState extends State<Splash> {
   FirebaseAuth auth = FirebaseAuth.instance;
 
   @override
@@ -21,12 +21,6 @@ class _LogoState extends State<Logo> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       startNavigate(context);
     });
-  }
-
-  @override
-  void dispose() {
-    // TODO: implement dispose
-    super.dispose();
   }
 
   @override

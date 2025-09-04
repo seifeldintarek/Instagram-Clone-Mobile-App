@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
+import 'package:instaclone/screens/notifications/widget.dart';
 import 'package:instaclone/screens/start/widget.dart';
 
 Future<void> FollowandUnfollow(
@@ -32,7 +33,15 @@ Future<void> FollowandUnfollow(
       'uid': userId,
       'Username': targetUsername,
     });
+
+    Push_Notification(
+      userId,
+      "follow",
+      '$currentUsername has followed you',
+      "",
+    );
   } else {
+    String? currentUsername = await getUsername(getuid()!);
     // Unfollow logic
     await usersRef
         .doc(userId)
@@ -45,6 +54,13 @@ Future<void> FollowandUnfollow(
         .collection('following')
         .doc(userId)
         .delete();
+
+    Push_Notification(
+      userId,
+      "unfollow",
+      '$currentUsername unfollowed you',
+      "",
+    );
   }
 }
 
@@ -91,6 +107,38 @@ Widget PopMenu_othes(String userId) {
               onPressed: () {},
               child: Text(
                 "Report",
+                style: TextStyle(color: Reused.defaultColor(context)),
+              ),
+            ),
+          ),
+        ],
+  );
+}
+
+Widget PopMenu_deletepost(String uid, String postId) {
+  return PopupMenuButton<String>(
+    icon: Icon(Icons.more_vert),
+    onSelected: (String value) {
+      if (value == 'Delete') {
+        print('delete post pressed');
+        // Add your unfollow logic here
+      }
+    },
+    itemBuilder:
+        (BuildContext context) => <PopupMenuEntry<String>>[
+          PopupMenuItem<String>(
+            value: 'Delete',
+            child: TextButton(
+              onPressed: () async {
+                await FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(uid)
+                    .collection('posts')
+                    .doc(postId)
+                    .delete();
+              },
+              child: Text(
+                "Delete",
                 style: TextStyle(color: Reused.defaultColor(context)),
               ),
             ),

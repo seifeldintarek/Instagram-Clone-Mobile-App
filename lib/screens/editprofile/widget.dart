@@ -337,6 +337,8 @@ Future<bool?> saveChanges({
 
                           final update = <String, dynamic>{
                             'Name': name.trim(),
+                            'name_lower': name.trim().toLowerCase(),
+                            'username_lower': newUsername.toLowerCase(),
                             'Username': newUsername,
                             'Website': (website ?? '').trim(),
                             'Bio': (bio ?? '').trim(),

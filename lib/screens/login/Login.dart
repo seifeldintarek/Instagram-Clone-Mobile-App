@@ -61,10 +61,10 @@ class _SignupState extends State<Login> {
                         context,
                         "Login",
                         () {
-                          login(context, email, password, setloadingoff);
                           setState(() {
                             isVisible = true;
                           });
+                          login(context, email, password, setloadingoff);
                         },
                         screenHeight * 0.06,
                         screenWidth,

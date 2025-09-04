@@ -49,29 +49,35 @@ class Reused {
     );
   }
 
-  static TextField Text_Field(
+  static Widget Text_Field(
     String hintText,
     double radius,
     TextEditingController? controller,
   ) {
-    return TextField(
-      controller: controller,
+    return StatefulBuilder(
+      builder: (context, setstate) {
+        return TextField(
+          controller: controller,
 
-      decoration: InputDecoration(
-        fillColor: Colors.white,
-        hintText: hintText,
+          decoration: InputDecoration(
+            hintText: hintText,
 
-        enabledBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: Colors.black, width: 2),
-        ),
-        hintStyle: TextStyle(
-          color: Colors.black45,
-          fontWeight: FontWeight.normal,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(radius)),
-        ),
-      ),
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: defaultColor(context), width: 2),
+            ),
+            hintStyle: TextStyle(
+              color:
+                  Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white70
+                      : Colors.black45,
+              fontWeight: FontWeight.normal,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(radius)),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -89,13 +95,15 @@ class Reused {
           controller: controller,
           obscureText: isPassword ? obscureText : false,
           decoration: InputDecoration(
-            fillColor: Colors.white,
             hintText: hintText,
             enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.black, width: 2),
+              borderSide: BorderSide(color: defaultColor(context), width: 2),
             ),
             hintStyle: TextStyle(
-              color: Colors.black45,
+              color:
+                  Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white70
+                      : Colors.black45,
               fontWeight: FontWeight.normal,
             ),
             border: OutlineInputBorder(

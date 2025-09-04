@@ -4,9 +4,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/editprofile/EditProfile.dart';
-import 'package:instaclone/screens/posts/Posts.dart';
+import 'package:instaclone/screens/posts/AddPost.dart';
 import 'package:instaclone/screens/posts/widget.dart';
-import 'package:instaclone/screens/profile/widget.dart';
+import 'package:instaclone/screens/profile/myprofile/widget.dart';
 import 'package:instaclone/screens/settings/Settings.dart';
 import 'package:instaclone/screens/start/Widget.dart';
 
@@ -31,7 +31,7 @@ class _ProfileState extends State<Myprofile> {
           stream:
               FirebaseFirestore.instance
                   .collection('users')
-                  .doc(FirebaseAuth.instance.currentUser!.uid)
+                  .doc(getuid()!)
                   .snapshots(),
           builder: (context, snapshot) {
             if (!snapshot.hasData) return Text("Loading...");
@@ -39,18 +39,17 @@ class _ProfileState extends State<Myprofile> {
             return Padding(
               padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.02),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  AutoSizeText(
-                    user['Username'] ?? '',
-                    style: TextStyle(
-                      color: Reused.defaultColor(context),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
+                  Flexible(
+                    child: Text(
+                      user['Name'] == "Name" ? '' : user['Name'] + ' ',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 17),
                     ),
                   ),
-
-                  Text(" "),
-
+                  SizedBox(width: screenWidth * .004),
                   Visibility(
                     visible: user['isVerified'],
                     child: Icon(Icons.verified, color: Colors.blue, size: 18),
@@ -119,7 +118,7 @@ class _ProfileState extends State<Myprofile> {
               ),
               child: Row(
                 children: [
-                  buildProfilePicture(context, 40, ''),
+                  buildProfilePicture(context, 40, getuid()!),
                   SizedBox(width: screenWidth * 0.1),
                   Expanded(
                     child: Row(
@@ -141,29 +140,29 @@ class _ProfileState extends State<Myprofile> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // StreamBuilder<DocumentSnapshot>(
-                  //   stream:
-                  //       FirebaseFirestore.instance
-                  //           .collection('users')
-                  //           .doc(FirebaseAuth.instance.currentUser!.uid)
-                  //           .snapshots(),
-                  //   builder: (context, snapshot) {
-                  //     if (!snapshot.hasData) return Text("Loading...");
-                  //     final user =
-                  //         snapshot.data!.data() as Map<String, dynamic>;
-                  //     return Visibility(
-                  //       visible: user['Username'] != 'Username',
-                  //       child: AutoSizeText(
-                  //         user['Username'],
-                  //         style: TextStyle(
-                  //           color: Reused.defaultColor(context),
-                  //           fontWeight: FontWeight.bold,
-                  //           fontSize: 16,
-                  //         ),
-                  //       ),
-                  //     );
-                  //   },
-                  // ),
+                  StreamBuilder<DocumentSnapshot>(
+                    stream:
+                        FirebaseFirestore.instance
+                            .collection('users')
+                            .doc(FirebaseAuth.instance.currentUser!.uid)
+                            .snapshots(),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData) return Text("Loading...");
+                      final user =
+                          snapshot.data!.data() as Map<String, dynamic>;
+                      return Visibility(
+                        visible: user['Username'] != 'Username',
+                        child: AutoSizeText(
+                          user['Username'],
+                          style: TextStyle(
+                            color: Reused.defaultColor(context),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   StreamBuilder<DocumentSnapshot>(
                     stream:
                         FirebaseFirestore.instance
@@ -255,25 +254,6 @@ class _ProfileState extends State<Myprofile> {
                     ? Colors.grey.shade700
                     : Colors.grey.shade300,
                 6,
-              ),
-            ),
-
-            // Highlights Section
-            Container(
-              padding: EdgeInsets.symmetric(vertical: screenHeight * .02),
-              height: screenHeight * 0.12,
-              width: screenWidth,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  buildProfilePicture(context, 33, ''),
-                  buildProfilePicture(context, 33, ''),
-                  buildProfilePicture(context, 33, ''),
-                  buildProfilePicture(context, 33, ''),
-                  buildProfilePicture(context, 33, ''),
-                  buildProfilePicture(context, 33, ''),
-                  buildProfilePicture(context, 33, ''),
-                ],
               ),
             ),
 

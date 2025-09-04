@@ -135,7 +135,10 @@ class _ProfileState extends State<Editprofile> {
               ),
               child: Text(
                 'Back',
-                style: TextStyle(fontSize: 16, color: Colors.black),
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Reused.defaultColor(context),
+                ),
                 maxLines: 1,
               ),
             ),

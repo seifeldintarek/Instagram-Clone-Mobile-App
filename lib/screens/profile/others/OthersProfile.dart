@@ -2,10 +2,10 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
-import 'package:instaclone/screens/editprofile/EditProfile.dart';
-import 'package:instaclone/screens/others/widgets.dart';
+import 'package:instaclone/screens/messanger/messaging.dart';
+import 'package:instaclone/screens/profile/others/widgets.dart';
 import 'package:instaclone/screens/posts/widget.dart';
-import 'package:instaclone/screens/profile/widget.dart';
+import 'package:instaclone/screens/profile/myprofile/widget.dart';
 import 'package:instaclone/screens/start/widget.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -46,18 +46,17 @@ class _OthersprofileState extends State<Othersprofile> {
             if (!snapshot.hasData) return Text("Loading...");
             final user = snapshot.data!.data() as Map<String, dynamic>;
             return Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                AutoSizeText(
-                  user['Username'] ?? '',
-                  style: TextStyle(
-                    color: Reused.defaultColor(context),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
+                Flexible(
+                  child: Text(
+                    user['Name'] == "Name" ? '' : user['Name'] + ' ',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
                 ),
-
-                Text(" "),
-
+                SizedBox(width: screenWidth * .004),
                 Visibility(
                   visible: user['isVerified'],
                   child: Icon(Icons.verified, color: Colors.blue, size: 18),
@@ -104,33 +103,33 @@ class _OthersprofileState extends State<Othersprofile> {
 
             // Username, Bio, Website
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.03),
+              padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // StreamBuilder<DocumentSnapshot>(
-                  //   stream:
-                  //       FirebaseFirestore.instance
-                  //           .collection('users')
-                  //           .doc(widget.uid)
-                  //           .snapshots(),
-                  //   builder: (context, snapshot) {
-                  //     if (!snapshot.hasData) return Text("Loading...");
-                  //     final user =
-                  //         snapshot.data!.data() as Map<String, dynamic>;
-                  //     return Visibility(
-                  //       visible: user['Username'] != 'Username',
-                  //       child: AutoSizeText(
-                  //         user['Username'],
-                  //         style: TextStyle(
-                  //           color: Reused.defaultColor(context),
-                  //           fontWeight: FontWeight.bold,
-                  //           fontSize: 16,
-                  //         ),
-                  //       ),
-                  //     );
-                  //   },
-                  // ),
+                  StreamBuilder<DocumentSnapshot>(
+                    stream:
+                        FirebaseFirestore.instance
+                            .collection('users')
+                            .doc(widget.uid)
+                            .snapshots(),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData) return Text("Loading...");
+                      final user =
+                          snapshot.data!.data() as Map<String, dynamic>;
+                      return Visibility(
+                        visible: user['Username'] != 'Username',
+                        child: AutoSizeText(
+                          user['Username'],
+                          style: TextStyle(
+                            color: Reused.defaultColor(context),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   StreamBuilder<DocumentSnapshot>(
                     stream:
                         FirebaseFirestore.instance
@@ -210,7 +209,7 @@ class _OthersprofileState extends State<Othersprofile> {
                       .snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  // return const CircularProgressIndicator();
+                  return const CircularProgressIndicator();
                 }
 
                 final isFollowing = snapshot.data?.exists ?? false;
@@ -252,62 +251,54 @@ class _OthersprofileState extends State<Othersprofile> {
                   Reused.App_Button(
                     context,
                     "Message",
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => Editprofile()),
-                    ),
+                    () async {
+                      String? username = await getUsername(widget.uid);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder:
+                              (context) => Messaging(
+                                currentuid: getuid()!,
+                                otheruid: widget.uid,
+                                username: username!,
+                              ),
+                        ),
+                      );
+                    },
                     screenHeight,
                     screenWidth * .07,
                     12,
-                    Colors.grey.shade300,
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey.shade700
+                        : Colors.grey.shade300,
                     6,
                   ),
 
                   Reused.App_Button(
                     context,
                     "Subscribe",
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => Editprofile()),
-                    ),
+                    () {},
                     screenHeight,
                     screenWidth * .07,
                     12,
-                    Colors.grey.shade300,
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey.shade700
+                        : Colors.grey.shade300,
                     0,
                   ),
 
                   Reused.App_Button(
                     context,
                     "Contact",
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => Editprofile()),
-                    ),
+                    () {},
                     screenHeight,
                     screenWidth * .07,
                     12,
-                    Colors.grey.shade300,
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey.shade700
+                        : Colors.grey.shade300,
                     0,
                   ),
-                ],
-              ),
-            ),
-
-            // Highlights Section
-            Container(
-              padding: EdgeInsets.symmetric(vertical: screenHeight * .02),
-              height: screenHeight * 0.12,
-              width: screenWidth,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  buildProfilePicture(context, 33, widget.uid),
-                  buildProfilePicture(context, 33, widget.uid),
-                  buildProfilePicture(context, 33, widget.uid),
-                  buildProfilePicture(context, 33, widget.uid),
-                  buildProfilePicture(context, 33, widget.uid),
-                  buildProfilePicture(context, 33, widget.uid),
                 ],
               ),
             ),
@@ -351,7 +342,7 @@ class _OthersprofileState extends State<Othersprofile> {
                             .collection('users')
                             .doc(widget.uid)
                             .collection('posts')
-                            .orderBy('timestamp', descending: true)
+                            .orderBy('createdAt', descending: true)
                             .snapshots(),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
@@ -362,10 +353,7 @@ class _OthersprofileState extends State<Othersprofile> {
                         return Center(
                           child: Text(
                             "No posts yet.",
-                            style: TextStyle(
-                              color: Reused.defaultColor(context),
-                              fontSize: 16,
-                            ),
+                            style: TextStyle(color: Colors.white),
                           ),
                         );
                       }
@@ -380,7 +368,7 @@ class _OthersprofileState extends State<Othersprofile> {
                             .collection('users')
                             .doc(widget.uid)
                             .collection('posts')
-                            .orderBy('timestamp', descending: true)
+                            .orderBy('createdAt', descending: true)
                             .snapshots(),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
@@ -391,10 +379,7 @@ class _OthersprofileState extends State<Othersprofile> {
                         return Center(
                           child: Text(
                             "No reels yet.",
-                            style: TextStyle(
-                              color: Reused.defaultColor(context),
-                              fontSize: 16,
-                            ),
+                            style: TextStyle(color: Colors.white),
                           ),
                         );
                       }

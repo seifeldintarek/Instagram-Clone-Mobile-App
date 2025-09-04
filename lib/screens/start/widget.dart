@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/controller/navigationbar.dart';
 import 'package:instaclone/screens/login/Login.dart';
+import 'package:instaclone/screens/notifications/widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<Map<String, dynamic>?> getUserData(String? uid) async {
@@ -21,10 +22,7 @@ String? getuid() {
   return user?.uid;
 }
 
-Future<String?> getCurrentUsername() async {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
-  if (uid == null) return null;
-
+Future<String?> getUsername(String uid) async {
   final doc =
       await FirebaseFirestore.instance.collection('users').doc(uid).get();
   return doc.data()?['Username'];
@@ -33,6 +31,18 @@ Future<String?> getCurrentUsername() async {
 SupabaseClient getSupabaseClient() {
   final supabase = Supabase.instance.client;
   return supabase;
+}
+
+Future<bool> isVerified(String uid) async {
+  final doc =
+      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+  if (doc.exists) {
+    final data = doc.data();
+    return data?['isVerified'];
+  }
+
+  return false;
 }
 
 void startNavigate(BuildContext context) {
@@ -52,16 +62,20 @@ void startNavigate(BuildContext context) {
     FirebaseAuth.instance.authStateChanges().listen((user) {
       if (user == null) {
         print('User is currently signed out! [Firebase]');
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const Login()),
-        );
+        if (context.mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const Login()),
+          );
+        }
       } else {
         print('User is signed in! [Firebase]');
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => Navbar()),
-        );
+        if (context.mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => Navbar()),
+          );
+        }
       }
     });
   });

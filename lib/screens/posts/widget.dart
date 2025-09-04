@@ -6,7 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:instaclone/core/default.dart';
+import 'package:instaclone/screens/posts/reelgridpreview.dart';
 import 'package:instaclone/screens/start/widget.dart';
+import 'package:instaclone/screens/templates/posttemplate.dart';
+import 'package:instaclone/screens/templates/reeltemplate.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<String?> pickMediaFile() async {
@@ -60,10 +63,10 @@ Future<void> uploadMediaFile(
       'mediaUrl': downloadUrl,
       'caption': caption,
       'createdAt': FieldValue.serverTimestamp(),
-      'likes': [],
-      'comments': [],
+      'isLiked': false,
       'isVideo': isVid,
       'type': type,
+      'uid': getuid()!,
     });
 
     ScaffoldMessenger.of(
@@ -130,14 +133,14 @@ Future<String?> uploadOrUpdatePosts(
 }
 
 Widget buildGridPosts(String uid) {
-  return FutureBuilder<QuerySnapshot>(
-    future:
+  return StreamBuilder<QuerySnapshot>(
+    stream:
         FirebaseFirestore.instance
             .collection('users')
             .doc(uid)
             .collection('posts')
             .orderBy('createdAt', descending: true)
-            .get(),
+            .snapshots(),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
         return Center(child: CircularProgressIndicator());
@@ -150,34 +153,51 @@ Widget buildGridPosts(String uid) {
       }
 
       final docs = snapshot.data!.docs;
+      final filteredDocs =
+          docs.where((doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            final url = data['mediaUrl'] ?? '';
+            final type = data['type']?.toString().toLowerCase() ?? '';
+            return url.isNotEmpty && type == 'image';
+          }).toList();
 
       return GridView.builder(
         padding: EdgeInsets.all(2),
         physics: BouncingScrollPhysics(),
-        itemCount: docs.length,
+        itemCount: filteredDocs.length,
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
           crossAxisSpacing: 2,
           mainAxisSpacing: 2,
         ),
         itemBuilder: (context, index) {
-          final data = docs[index].data() as Map<String, dynamic>;
+          final data = filteredDocs[index].data() as Map<String, dynamic>;
           final url = data['mediaUrl'] ?? '';
-          final type = data['type']?.toString().toLowerCase() ?? 'image';
 
-          if (url.isEmpty || type != 'image') {
-            // Skip rendering for non-image
-            return const SizedBox.shrink();
-          }
-
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder:
-                  (context, error, stackTrace) =>
-                      const Center(child: Icon(Icons.broken_image)),
+          return InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder:
+                      (context) => PostTemplate(
+                        uid: uid,
+                        image: url,
+                        postId: filteredDocs[index].id,
+                        type: true,
+                      ),
+                ),
+              );
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder:
+                    (context, error, stackTrace) =>
+                        const Center(child: Icon(Icons.broken_image)),
+              ),
             ),
           );
         },
@@ -187,14 +207,14 @@ Widget buildGridPosts(String uid) {
 }
 
 Widget buildGridReels(String uid) {
-  return FutureBuilder<QuerySnapshot>(
-    future:
+  return StreamBuilder<QuerySnapshot>(
+    stream:
         FirebaseFirestore.instance
             .collection('users')
             .doc(uid)
             .collection('posts')
             .orderBy('createdAt', descending: true)
-            .get(),
+            .snapshots(),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
         return const Center(child: CircularProgressIndicator());
@@ -209,12 +229,12 @@ Widget buildGridReels(String uid) {
         );
       }
 
-      // Filter only video posts
       final docs =
           snapshot.data!.docs.where((doc) {
             final data = doc.data() as Map<String, dynamic>;
-            return data['type']?.toString().toLowerCase() == 'video' &&
-                (data['mediaUrl'] ?? '').toString().isNotEmpty;
+            final type = data['type']?.toString().toLowerCase() ?? '';
+            final url = data['mediaUrl'] ?? '';
+            return type == 'video' && url.toString().isNotEmpty;
           }).toList();
 
       if (docs.isEmpty) {
@@ -227,7 +247,7 @@ Widget buildGridReels(String uid) {
       }
 
       return GridView.builder(
-        padding: const EdgeInsets.all(2),
+        padding: EdgeInsets.all(2),
         physics: const BouncingScrollPhysics(),
         itemCount: docs.length,
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -239,25 +259,22 @@ Widget buildGridReels(String uid) {
           final data = docs[index].data() as Map<String, dynamic>;
           final url = data['mediaUrl'];
 
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  color: Colors.black.withOpacity(0.3),
-                  colorBlendMode: BlendMode.darken,
-                  errorBuilder:
-                      (context, error, stackTrace) =>
-                          const Center(child: Icon(Icons.broken_image)),
+          return InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder:
+                      (context) => ReelTemplate(
+                        uid: uid,
+                        postId: docs[index].id,
+                        video: url,
+                        type: false,
+                      ),
                 ),
-                const Center(
-                  child: Icon(Icons.videocam, color: Colors.white70, size: 30),
-                ),
-              ],
-            ),
+              );
+            },
+            child: VideoPreview(url: url),
           );
         },
       );

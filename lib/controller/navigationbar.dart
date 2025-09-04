@@ -4,13 +4,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
-import 'package:instaclone/screens/Explore/Search.dart';
 import 'package:instaclone/screens/home/Home.dart';
 import 'package:instaclone/screens/navigationbar/widget.dart';
-import 'package:instaclone/screens/posts/Posts.dart';
+import 'package:instaclone/screens/notifications/widget.dart';
+import 'package:instaclone/screens/posts/AddPost.dart';
 import 'package:instaclone/screens/posts/cameracapture.dart';
-import 'package:instaclone/screens/profile/MyProfile.dart';
+import 'package:instaclone/screens/profile/myprofile/MyProfile.dart';
 import 'package:instaclone/screens/notifications/Notifications.dart';
+import 'package:instaclone/screens/search/Search.dart';
+import 'package:instaclone/screens/start/Widget.dart';
 
 class Navbar extends StatefulWidget {
   const Navbar({super.key});
@@ -52,13 +54,26 @@ class _MyWidgetState extends State<Navbar> {
     }
   }
 
+  void notify() async {
+    await registerDevice();
+    await subscribeToPush();
+    await startListeningForNotifications();
+  }
+
   List<Widget> screens = [
     Home(),
     SearchAndExplore(),
     CameraCaptureScreen(),
-    Notifications(),
+    NotificationsScreen(),
     Myprofile(),
   ];
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    notify();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +138,9 @@ Widget buildBottomBarProfileIcon() {
       if (!snapshot.hasData) {
         return const CircleAvatar(
           radius: 14,
-          backgroundImage: AssetImage('assets/default.jpg'), // fallback asset
+          backgroundImage: AssetImage(
+            'assets/images/anonymus.jpg',
+          ), // fallback asset
         );
       }
 
@@ -137,7 +154,6 @@ Widget buildBottomBarProfileIcon() {
         );
       }
 
-      // Add cache-busting if needed
       final updatedUrl = '$imageUrl?t=${DateTime.now().millisecondsSinceEpoch}';
 
       return CircleAvatar(

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
-import 'package:instaclone/screens/explore/Widgets.dart';
-import 'package:instaclone/screens/others/OthersProfile.dart';
 import 'package:auto_size_text/auto_size_text.dart';
+import 'package:instaclone/screens/profile/others/OthersProfile.dart';
+import 'package:instaclone/screens/search/widgets.dart';
 
 class SearchAndExplore extends StatefulWidget {
   const SearchAndExplore({super.key});
@@ -18,7 +18,7 @@ class _SearchAndExploreState extends State<SearchAndExplore> {
   @override
   void initState() {
     super.initState();
-    searchStream = Stream.value([]); // Initially empty
+    searchStream = Stream.value([]);
   }
 
   @override
@@ -122,21 +122,22 @@ class _SearchAndExploreState extends State<SearchAndExplore> {
                             backgroundImage: NetworkImage(
                               '${user['ProfilePicture']}?v=${DateTime.now().millisecondsSinceEpoch}',
                             ),
-                            radius: 25,
+                            radius: 20,
                           ),
                           title: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              AutoSizeText(
-                                user['Name'] == "Name" ? '' : user['Name'],
-                                style: TextStyle(
-                                  color: Reused.defaultColor(context),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
+                              Flexible(
+                                child: Text(
+                                  user['Name'] == "Name"
+                                      ? ''
+                                      : user['Name'] + ' ',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 16),
                                 ),
                               ),
-
-                              Text(" "),
-
+                              SizedBox(width: screenWidth * .004),
                               Visibility(
                                 visible: user['isVerified'],
                                 child: Icon(
@@ -147,7 +148,18 @@ class _SearchAndExploreState extends State<SearchAndExplore> {
                               ),
                             ],
                           ),
-                          subtitle: AutoSizeText(user['Username'] ?? ''),
+                          subtitle: AutoSizeText(
+                            user['Username'] ?? '',
+                            style: TextStyle(
+                              color:
+                                  Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.grey
+                                      : Colors.black87,
+                              fontSize: 12,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                           trailing: IconButton(
                             icon: Icon(
                               Icons.arrow_forward,

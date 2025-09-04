@@ -32,12 +32,17 @@ class ThemeProvider extends ChangeNotifier {
   }
 }
 
-// Language provider to toggle between English and French
-class LanguageProvider extends ChangeNotifier {
-  Locale locale = Locale('en');
+class LocaleProvider with ChangeNotifier {
+  Locale _locale = const Locale('en');
 
-  void toggleLanguage() {
-    locale = locale.languageCode == 'en' ? Locale('fr') : Locale('en');
+  Locale get locale => _locale;
+
+  void toggleLocale() {
+    if (_locale.languageCode == 'en') {
+      _locale = const Locale('ar');
+    } else {
+      _locale = const Locale('en');
+    }
     notifyListeners();
   }
 }

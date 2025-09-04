@@ -1,16 +1,17 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:instaclone/controller/navigationbar.dart';
 import 'package:instaclone/core/default.dart';
-import 'package:instaclone/screens/editprofile/EditProfile.dart';
-
 import 'package:http/http.dart' as http;
 import 'package:instaclone/screens/editprofile/Widget.dart';
+import 'package:instaclone/screens/notifications/widget.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 
@@ -18,22 +19,32 @@ Future<void> login(
   BuildContext context,
   TextEditingController email,
   TextEditingController password,
-  void Function() setloadingoff,
+  void Function() setLoadingOff,
 ) async {
   final emailTxt = email.text.trim();
   final passTxt = password.text.trim();
 
   try {
+    // Basic validation
     if (emailTxt.isEmpty || passTxt.isEmpty) {
-      _show(context, 'E‑mail and password can’t be blank.');
+      _show(context, 'E‑mail and password can\'t be blank.');
+      setLoadingOff();
       return;
     }
 
+    if (passTxt.length < 6) {
+      _show(context, "Password must be at least 6 characters");
+      setLoadingOff();
+      return;
+    }
+
+    // Firebase Authentication
     final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
       email: emailTxt,
       password: passTxt,
     );
 
+    // Firestore user data check
     final snap =
         await FirebaseFirestore.instance
             .collection('users')
@@ -41,41 +52,83 @@ Future<void> login(
             .get();
 
     if (!snap.exists) {
-      _show(context, 'User data not found in Firestore.');
+      _show(context, 'User data not found. Please contact support.');
+      setLoadingOff();
       return;
     }
 
-    final username = snap.data()?['Username'];
-    debugPrint('Logged in as $username');
-
+    // Successful login
     if (context.mounted) {
+      try {
+        await registerDevice();
+        await subscribeToPush();
+        await startListeningForNotifications();
+      } catch (e) {
+        print("Notification setup failed: $e");
+        // User can still proceed with login
+      }
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => Navbar()),
       );
     }
   } on FirebaseAuthException catch (e) {
-    final msg = switch (e.code) {
-      'user-not-found' => 'No account exists for that e‑mail.',
-      'wrong-password' => 'Incorrect password.',
-      'invalid-email' => 'The e‑mail address is not valid.',
-      'too-many-requests' => 'Too many attempts. Try again later.',
-      _ => 'Authentication error: ${e.code}',
-    };
-
-    debugPrint(msg);
-    _show(context, msg);
+    _handleAuthError(context, e);
+    setLoadingOff();
   } on FirebaseException catch (e) {
-    debugPrint('Firestore error: ${e.code}');
-    _show(context, e.message ?? 'Firestore error.');
-    setloadingoff();
+    _handleFirestoreError(context, e);
+    setLoadingOff();
   } catch (e) {
-    debugPrint('Login failed: $e');
     _show(context, 'Unexpected error. Please try again.');
-    setloadingoff();
+    debugPrint('Login error: $e');
+    setLoadingOff();
   }
 }
 
+// Comprehensive Firebase Auth error handler
+void _handleAuthError(BuildContext context, FirebaseAuthException e) {
+  final message = switch (e.code) {
+    'invalid-email' => 'The email address is badly formatted.',
+    'user-disabled' => 'This account has been disabled. Contact support.',
+    'user-not-found' => 'No account found for this email.',
+    'wrong-password' => 'Incorrect password. Please try again.',
+    'too-many-requests' => 'Too many attempts. Account temporarily locked.',
+    'operation-not-allowed' => 'Email/password sign-in is not enabled.',
+    'network-request-failed' => 'Network error. Check your connection.',
+    'invalid-credential' => 'The credential is malformed or expired.',
+    'account-exists-with-different-credential' =>
+      'Account exists with different login method.',
+    'invalid-verification-code' => 'The verification code is invalid.',
+    'invalid-verification-id' => 'The verification ID is invalid.',
+    'requires-recent-login' => 'Please log in again to perform this action.',
+    'provider-already-linked' =>
+      'Account is already linked to another provider.',
+    'credential-already-in-use' => 'This credential is already in use.',
+    _ => 'Authentication failed. (${e.code})',
+  };
+
+  _show(context, message);
+  debugPrint('Auth error: ${e.code} - ${e.message}');
+}
+
+// Firestore error handler
+void _handleFirestoreError(BuildContext context, FirebaseException e) {
+  final message = switch (e.code) {
+    'permission-denied' => 'You don\'t have permission to access this data.',
+    'not-found' => 'Requested document not found.',
+    'unavailable' => 'Service is unavailable. Try again later.',
+    'aborted' => 'Operation was aborted.',
+    'data-loss' => 'Data loss error occurred.',
+    'failed-precondition' => 'Operation was rejected by the system.',
+    _ => 'Database error occurred. (${e.code})',
+  };
+
+  _show(context, message);
+  debugPrint('Firestore error: ${e.code} - ${e.message}');
+}
+
+// Your existing show method
 void _show(BuildContext ctx, String msg) {
   if (!ctx.mounted) return;
   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(msg)));
@@ -87,21 +140,39 @@ Future<void> signInWithGoogleAndRegister(
 ) async {
   try {
     // 1️⃣  Initialise the singleton once (safe to call many times)
-    await GoogleSignIn.instance.initialize(); // ← NEW
+    await GoogleSignIn.instance.initialize();
     //    └─ pass clientId/serverClientId if you use your own IDs
 
     // 2️⃣  Show the Google account picker
     if (!GoogleSignIn.instance.supportsAuthenticate()) {
-      _show(context, 'Google services not supported on this platform');
+      _handleGoogleAuthError(
+        context,
+        FirebaseAuthException(
+          code: 'operation-not-allowed',
+          message: 'Google services not supported on this platform',
+        ),
+      );
+      setloadingoff();
       return;
     }
 
-    final GoogleSignInAccount googleUser =
-        await GoogleSignIn.instance.authenticate(); // ← NEW API
-    if (googleUser == null) return; // user cancelled
+    final GoogleSignInAccount? googleUser =
+        await GoogleSignIn.instance.authenticate();
+    if (googleUser == null) {
+      _handleGoogleAuthError(
+        context,
+        FirebaseAuthException(
+          code: 'popup-closed-by-user',
+          message: 'Sign-in cancelled by user',
+        ),
+      );
+      setloadingoff();
+      return;
+    }
 
     // 3️⃣  Tokens → Firebase credential
-    final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+    final GoogleSignInAuthentication googleAuth =
+        await googleUser.authentication;
     final OAuthCredential credential = GoogleAuthProvider.credential(
       accessToken: googleAuth.idToken,
       idToken: googleAuth.idToken,
@@ -111,74 +182,142 @@ Future<void> signInWithGoogleAndRegister(
     final UserCredential userCredential = await FirebaseAuth.instance
         .signInWithCredential(credential);
     final User? user = userCredential.user;
-    if (user == null) return;
+    if (user == null) {
+      _handleGoogleAuthError(
+        context,
+        FirebaseAuthException(
+          code: 'null-user',
+          message: 'User authentication failed',
+        ),
+      );
+      setloadingoff();
+      return;
+    }
 
     // 5️⃣  Create Firestore profile only on first login
     if (userCredential.additionalUserInfo?.isNewUser == true) {
-      final usernameFallback = (user.displayName ?? '')
+      final usernameFallback = (user.displayName ??
+              user.email?.split('@').first ??
+              'user_${user.uid.substring(0, 5)}')
           .trim()
-          .toLowerCase()
           .replaceAll(RegExp(r'\s+'), '_');
 
-      // Save user in Firestore
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      // Batch write for atomic operations
+      final batch = FirebaseFirestore.instance.batch();
+      final userRef = FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid);
+
+      batch.set(userRef, {
+        'Name': user.displayName,
+        'name_lower': user.displayName?.toLowerCase(),
         'Username': usernameFallback,
         'username_lower': usernameFallback.toLowerCase(),
         'Email': user.email,
         'uid': user.uid,
-        'ProfilePicture': Reused.defaultImage,
+        'ProfilePicture': user.photoURL ?? Reused.defaultImage,
         'createdAt': Timestamp.now(),
-        'signInMethod': 'email',
+        'signInMethod': 'google',
         'isVerified': false,
         'Private': false,
-        'Phone': 'Phone',
-        'Bio': 'Bio',
-        'Website': 'Website',
+        'Phone': '',
+        'Bio': '',
+        'Website': '',
       });
 
-      // Create placeholder subcollections
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('followers')
-          .doc('_placeholder')
-          .set({'createdAt': FieldValue.serverTimestamp()});
+      await batch.commit();
 
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('following')
-          .doc('_placeholder')
-          .set({'createdAt': FieldValue.serverTimestamp()});
+      // Handle profile picture if available
+      if (user.photoURL != null) {
+        try {
+          final img = await downloadAndCompressImage(user.photoURL!);
+          await uploadOrUpdatePhoto(context, img!.path, user.uid);
+        } catch (e) {
+          debugPrint('Profile picture error: $e');
+        }
+      }
 
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('posts')
-          .doc('_placeholder')
-          .set({'createdAt': FieldValue.serverTimestamp()});
+      try {
+        await registerDevice();
+        await subscribeToPush();
+        await startListeningForNotifications();
+      } catch (e) {
+        print("Notification setup failed: $e");
+        // User can still proceed with login
+      }
 
-      final img = await downloadAndCompressImage(user.photoURL!);
-      await uploadOrUpdatePhoto(context, img!.path, user.uid);
-
-      // 6️⃣  Navigate to Profile (works for new or returning users)
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => Navbar()),
-      );
+      // 6️⃣  Navigate to Profile
+      if (context.mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => Navbar()),
+        );
+      }
     } else {
-      _show(context, "Welcome back ${user.displayName}");
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => Editprofile()),
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Welcome back ${user.displayName ?? 'User'}")),
+        );
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => Navbar()),
+        );
+      }
     }
+  } on FirebaseAuthException catch (e) {
+    _handleGoogleAuthError(context, e);
+    setloadingoff();
+  } on PlatformException catch (e) {
+    _handleGoogleAuthError(
+      context,
+      FirebaseAuthException(
+        code: 'platform-exception',
+        message: e.message ?? 'Google Sign-In failed',
+      ),
+    );
+    setloadingoff();
+  } on TimeoutException {
+    _handleGoogleAuthError(
+      context,
+      FirebaseAuthException(code: 'timeout', message: 'Connection timed out'),
+    );
+    setloadingoff();
   } catch (e, s) {
-    _show(context, 'Google authentication failed');
-    debugPrint('Error: $e\n$s');
+    _handleGoogleAuthError(
+      context,
+      FirebaseAuthException(
+        code: 'unknown-error',
+        message: 'Authentication failed',
+      ),
+    );
+    debugPrint('Error: $e\nStack trace: $s');
+    setloadingoff();
   } finally {
     setloadingoff();
   }
+}
+
+void _handleGoogleAuthError(BuildContext context, FirebaseAuthException e) {
+  final message = switch (e.code) {
+    'account-exists-with-different-credential' =>
+      'An account already exists with the same email but different sign-in method.',
+    'invalid-credential' => 'The authentication credential is invalid.',
+    'operation-not-allowed' => 'Google Sign-In is not enabled.',
+    'user-disabled' => 'This account has been disabled.',
+    'user-not-found' => 'No account found for this user.',
+    'wrong-password' => 'Incorrect credentials.',
+    'invalid-verification-code' => 'Invalid verification code.',
+    'invalid-verification-id' => 'Invalid verification ID.',
+    'quota-exceeded' => 'Quota exceeded. Try again later.',
+    'provider-already-linked' =>
+      'Account is already linked with another provider.',
+    'credential-already-in-use' => 'This credential is already in use.',
+    _ => 'Google Sign-In failed. (${e.code})',
+  };
+
+  _show(context, message);
+  debugPrint('Google Auth Error: ${e.code} - ${e.message}');
 }
 
 Future<void> signInWithFacebookAndRegister(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/root/themes.dart';
 import 'package:instaclone/screens/login/Login.dart';
+import 'package:instaclone/screens/notifications/widget.dart';
 import 'package:instaclone/screens/start/widget.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -26,10 +27,7 @@ Drawer SettingsDrawer(BuildContext context) {
 
         //change language
         SettingsTile(context, 'Change Language', () {
-          Provider.of<LanguageProvider>(
-            context,
-            listen: false,
-          ).toggleLanguage();
+          Provider.of<LocaleProvider>(context, listen: false).toggleLocale();
         }, Icons.language),
 
         //reset password
@@ -78,9 +76,12 @@ Drawer SettingsDrawer(BuildContext context) {
 
           if (shouldSignOut == true) {
             try {
-              await FirebaseAuth.instance.signOut();
-              await Supabase.instance.client.auth.signOut();
+              await Future.wait([
+                FirebaseAuth.instance.signOut(),
+                Supabase.instance.client.auth.signOut(),
+              ]);
 
+              await stopListeningForNotifications();
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(builder: (_) => Login()),

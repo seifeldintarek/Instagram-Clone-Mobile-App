@@ -1,10 +1,10 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:instaclone/screens/posts/widget.dart';
+import 'package:instaclone/screens/story/addstory.dart';
+import 'package:instaclone/screens/templates/storytemp.dart';
 
 void ErrorFetchingLink(BuildContext context) {
   ScaffoldMessenger.of(context).showSnackBar(
@@ -12,34 +12,72 @@ void ErrorFetchingLink(BuildContext context) {
   );
 }
 
+String getFileType(String filePath) {
+  final ext = filePath.split('.').last.toLowerCase();
+
+  const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'];
+  const videoExtensions = ['mp4', 'mov', 'avi', 'mkv', 'flv', 'wmv'];
+
+  if (imageExtensions.contains(ext)) {
+    return "image";
+  } else if (videoExtensions.contains(ext)) {
+    return "video";
+  } else {
+    return "unknown";
+  }
+}
+
 Widget StoryIcon({
+  required BuildContext context,
   required imageUrl,
   bool isSeen = false,
   required double radius,
+  required String uid,
 }) {
-  return Container(
-    padding: EdgeInsets.all(2),
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      gradient:
-          isSeen
-              ? null
-              : LinearGradient(
-                colors: [
-                  Colors.purple,
-                  Colors.orange,
-                  Colors.red,
-                  Colors.yellow,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-    ),
+  return InkWell(
+    onLongPress: () async {
+      await pickMediaFile().then((filePath) {
+        if (filePath != null) {
+          String type = getFileType(filePath);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => Addstory(post: filePath, type: type),
+            ),
+          );
+        }
+      });
+    },
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => Storytemp(uid: uid)),
+      );
+    },
     child: Container(
-      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-      child: CircleAvatar(
-        radius: radius,
-        backgroundImage: NetworkImage(imageUrl),
+      padding: EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient:
+            isSeen
+                ? null
+                : LinearGradient(
+                  colors: [
+                    Colors.purple,
+                    Colors.orange,
+                    Colors.red,
+                    Colors.yellow,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+        child: CircleAvatar(
+          radius: radius,
+          backgroundImage: NetworkImage(imageUrl),
+        ),
       ),
     ),
   );
@@ -54,7 +92,12 @@ Widget buildProfilePicture(BuildContext context, double radius, String uid) {
             .snapshots(),
     builder: (context, snapshot) {
       if (!snapshot.hasData || !snapshot.data!.exists) {
-        return StoryIcon(imageUrl: Reused.defaultImage, radius: radius);
+        return StoryIcon(
+          context: context,
+          imageUrl: Reused.defaultImage,
+          radius: radius,
+          uid: uid,
+        );
       }
 
       final userData = snapshot.data!.data() as Map<String, dynamic>;
@@ -63,10 +106,20 @@ Widget buildProfilePicture(BuildContext context, double radius, String uid) {
 
       // Use default if URL is null or empty
       if (imageUrl.trim().isEmpty) {
-        return StoryIcon(imageUrl: Reused.defaultImage, radius: radius);
+        return StoryIcon(
+          context: context,
+          imageUrl: Reused.defaultImage,
+          radius: radius,
+          uid: uid,
+        );
       }
 
-      return StoryIcon(imageUrl: imageUrl, radius: radius);
+      return StoryIcon(
+        context: context,
+        imageUrl: imageUrl,
+        radius: radius,
+        uid: uid,
+      );
     },
   );
 }
@@ -87,7 +140,7 @@ Widget buildStat(BuildContext context, String label, String uid) {
                 : value >= 1000
                 ? "${(value / 1000).toStringAsFixed(1).replaceAll(".0", "")}k"
                 : value.toString(),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
           ),
           Text(
             label,
@@ -109,7 +162,7 @@ Stream<int> _statCountStream(String uid, String label) async* {
     yield 2000000000;
     return;
   } else if (label == "Followers" && username?.toLowerCase() == "nwawy") {
-    yield 700000000;
+    yield 1500000000;
     return;
   }
 
@@ -122,22 +175,4 @@ Stream<int> _statCountStream(String uid, String label) async* {
       .collection(subCollection)
       .snapshots()
       .map((snapshot) => snapshot.docs.length);
-}
-
-Future<File?> getCachedImage(String imageUrl) async {
-  try {
-    final cacheManager = DefaultCacheManager();
-    final fileInfo = await cacheManager.getFileFromCache(imageUrl);
-
-    if (fileInfo != null && await fileInfo.file.exists()) {
-      return fileInfo.file; // ✅ Cached image file
-    } else {
-      // If not cached, download and cache it
-      final file = await cacheManager.getSingleFile(imageUrl);
-      return file;
-    }
-  } catch (e) {
-    print("Error retrieving cached image: $e");
-    return null;
-  }
 }

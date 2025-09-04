@@ -113,7 +113,7 @@ class _SignupState extends State<Register> {
                             height: 45,
                             width: 45,
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: Reused.backgroundColor(context),
                               shape: BoxShape.circle,
                               image: DecorationImage(
                                 image: AssetImage("assets/images/google.png"),
