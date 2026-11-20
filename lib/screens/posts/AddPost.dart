@@ -5,6 +5,7 @@ import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/posts/widget.dart';
 import 'package:video_player/video_player.dart';
 import 'package:path/path.dart' as path;
+import 'package:instaclone/l10n/app_localizations.dart';
 
 class AddPost extends StatefulWidget {
   final String? filePath;
@@ -116,7 +117,7 @@ class _AddPostState extends State<AddPost> {
                 padding: EdgeInsets.symmetric(horizontal: screen_Width * .03),
                 child: ListTile(
                   leading: Text(
-                    "Caption",
+                    AppLocalizations.of(context)!.caption,
                     style: TextStyle(
                       color: Reused.defaultColor(context),
                       fontSize: 15,
@@ -153,7 +154,7 @@ class _AddPostState extends State<AddPost> {
                     child: Center(
                       child: Reused.App_Button(
                         context,
-                        "Upload",
+                        AppLocalizations.of(context)!.upload,
                         () async {
                           setState(() {
                             isShown = !isShown;

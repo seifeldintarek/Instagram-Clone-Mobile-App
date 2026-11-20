@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 Widget Profile_Textfield(
   String label,
@@ -146,8 +147,8 @@ void showUnsavedChangesDialog(BuildContext context) {
               // Navigator.of(context).pop(); // Close dialog
               // Navigator.of(context).pop(); // Go back
             },
-            child: const Text(
-              'Back',
+            child: Text(
+              AppLocalizations.of(context)!.back,
               style: TextStyle(color: Colors.red, fontSize: 14),
             ),
           ),
@@ -365,8 +366,8 @@ Future<bool?> saveChanges({
 
                           if (context.mounted) Navigator.of(context).pop(true);
                         },
-                child: const Text(
-                  'Confirm',
+                child: Text(
+                  AppLocalizations.of(context)!.confirm,
                   style: TextStyle(color: Colors.red),
                 ),
               ),

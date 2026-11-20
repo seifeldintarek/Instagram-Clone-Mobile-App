@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/login/Widget.dart';
 import 'package:instaclone/screens/register/Widget.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 class Register extends StatefulWidget {
   const Register({super.key});
@@ -58,7 +59,7 @@ class _SignupState extends State<Register> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Instagram",
+                      AppLocalizations.of(context)!.instagram,
                       style: TextStyle(
                         fontSize: 40,
                         fontFamily: "Billiardo",
@@ -67,9 +68,17 @@ class _SignupState extends State<Register> {
                     ),
 
                     SizedBox(height: screenHeight * 0.015),
-                    Reused.Text_Field("Username", 10, username),
+                    Reused.Text_Field(
+                      AppLocalizations.of(context)!.username,
+                      10,
+                      username,
+                    ),
                     SizedBox(height: screenHeight * 0.015),
-                    Reused.Text_Field("Email", 10, email),
+                    Reused.Text_Field(
+                      AppLocalizations.of(context)!.email,
+                      10,
+                      email,
+                    ),
                     SizedBox(height: screenHeight * 0.015),
                     Reused.Password_Field("Password", 10, password),
                     SizedBox(height: screenHeight * 0.015),

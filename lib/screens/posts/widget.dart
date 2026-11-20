@@ -11,6 +11,7 @@ import 'package:instaclone/screens/start/widget.dart';
 import 'package:instaclone/screens/templates/posttemplate.dart';
 import 'package:instaclone/screens/templates/reeltemplate.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 Future<String?> pickMediaFile() async {
   FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -148,7 +149,10 @@ Widget buildGridPosts(String uid) {
 
       if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
         return Center(
-          child: Text('No posts yet', style: TextStyle(color: Colors.white)),
+          child: Text(
+            AppLocalizations.of(context)!.noPostsYet,
+            style: TextStyle(color: Colors.white),
+          ),
         );
       }
 
@@ -223,7 +227,7 @@ Widget buildGridReels(String uid) {
       if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
         return Center(
           child: Text(
-            'No reels yet',
+            AppLocalizations.of(context)!.noReelsYet,
             style: TextStyle(color: Reused.defaultColor(context)),
           ),
         );
@@ -240,7 +244,7 @@ Widget buildGridReels(String uid) {
       if (docs.isEmpty) {
         return Center(
           child: Text(
-            'No reels yet.',
+            AppLocalizations.of(context)!.noReelsYet,
             style: TextStyle(color: Reused.defaultColor(context)),
           ),
         );

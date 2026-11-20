@@ -10,6 +10,7 @@ import 'package:instaclone/screens/posts/widget.dart';
 import 'package:instaclone/screens/profile/myprofile/widget.dart';
 import 'package:instaclone/screens/start/Widget.dart';
 import 'package:instaclone/screens/templates/widget.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -58,7 +59,7 @@ class _HomeState extends State<Home> {
         title: Container(
           margin: EdgeInsets.only(left: screen_Width * .05),
           child: AutoSizeText(
-            "Instagram",
+            AppLocalizations.of(context)!.instagram,
             style: TextStyle(
               fontSize: 23,
               fontFamily: "Billiardo",

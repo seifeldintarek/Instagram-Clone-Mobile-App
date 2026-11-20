@@ -5,6 +5,7 @@ import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/editprofile/Widget.dart';
 import 'package:instaclone/screens/start/Widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 //images
 
@@ -134,7 +135,7 @@ class _ProfileState extends State<Editprofile> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
-                'Back',
+                AppLocalizations.of(context)!.back,
                 style: TextStyle(
                   fontSize: 16,
                   color: Reused.defaultColor(context),
@@ -147,7 +148,7 @@ class _ProfileState extends State<Editprofile> {
 
         centerTitle: true,
         title: Text(
-          "Edit Profile",
+          AppLocalizations.of(context)!.editProfile,
           style: TextStyle(
             color: Reused.defaultColor(context),
             fontWeight: FontWeight.bold,
@@ -196,7 +197,7 @@ class _ProfileState extends State<Editprofile> {
               }
             },
             child: Text(
-              "Done",
+              AppLocalizations.of(context)!.done,
               style: TextStyle(color: Reused.default_ColorII, fontSize: 15),
             ),
           ),
@@ -234,7 +235,7 @@ class _ProfileState extends State<Editprofile> {
                       }
                     },
                     child: Text(
-                      "Change Profile Picture",
+                      AppLocalizations.of(context)!.changeProfilePicture,
                       style: TextStyle(
                         color: Reused.default_ColorII,
                         fontSize: 15,
@@ -248,7 +249,7 @@ class _ProfileState extends State<Editprofile> {
             SizedBox(height: screenHeight * .001),
 
             Profile_Textfield(
-              "Name",
+              AppLocalizations.of(context)!.name,
               nameCtrl,
               nameHint,
               screenHeight,
@@ -256,7 +257,7 @@ class _ProfileState extends State<Editprofile> {
               context,
             ),
             Profile_Textfield(
-              "Username",
+              AppLocalizations.of(context)!.username,
               usernameCtrl,
               usernameHint,
               screenHeight,
@@ -264,7 +265,7 @@ class _ProfileState extends State<Editprofile> {
               context,
             ),
             Profile_Textfield(
-              "Website",
+              AppLocalizations.of(context)!.website,
               websiteCtrl,
               websiteHint,
               screenHeight,
@@ -272,7 +273,7 @@ class _ProfileState extends State<Editprofile> {
               context,
             ),
             Profile_Textfield(
-              "Bio",
+              AppLocalizations.of(context)!.bio,
               bioCtrl,
               bioHint,
               screenHeight,
@@ -304,7 +305,7 @@ class _ProfileState extends State<Editprofile> {
             Padding(
               padding: EdgeInsets.only(left: screenWidth * .035),
               child: Text(
-                "Private Information",
+                AppLocalizations.of(context)!.privateInformation,
                 style: TextStyle(
                   color: Reused.defaultColor(context),
                   fontSize: 16,
@@ -316,7 +317,7 @@ class _ProfileState extends State<Editprofile> {
             SizedBox(height: screenHeight * .02),
 
             Profile_Textfield(
-              "Email",
+              AppLocalizations.of(context)!.email,
               emailCtrl,
               emailHint,
               screenHeight,
@@ -324,7 +325,7 @@ class _ProfileState extends State<Editprofile> {
               context,
             ),
             Profile_Textfield(
-              "Phone",
+              AppLocalizations.of(context)!.phone,
               phoneCtrl,
               phoneHint,
               screenHeight,
@@ -332,7 +333,7 @@ class _ProfileState extends State<Editprofile> {
               context,
             ),
             Profile_Textfield(
-              "Gender",
+              AppLocalizations.of(context)!.gender,
               genderCtrl,
               genderHint,
               screenHeight,

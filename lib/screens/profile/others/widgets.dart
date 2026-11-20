@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/notifications/widget.dart';
 import 'package:instaclone/screens/start/widget.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 Future<void> FollowandUnfollow(
   String currentUserId,
@@ -86,7 +87,7 @@ Widget PopMenu_othes(String userId) {
                 FollowandUnfollow(getuid()!, userId, false);
               },
               child: Text(
-                "Unfollow",
+                AppLocalizations.of(context)!.unfollow,
                 style: TextStyle(color: Reused.defaultColor(context)),
               ),
             ),
@@ -96,7 +97,7 @@ Widget PopMenu_othes(String userId) {
             child: TextButton(
               onPressed: () {},
               child: Text(
-                "Block",
+                AppLocalizations.of(context)!.block,
                 style: TextStyle(color: Reused.defaultColor(context)),
               ),
             ),
@@ -106,7 +107,7 @@ Widget PopMenu_othes(String userId) {
             child: TextButton(
               onPressed: () {},
               child: Text(
-                "Report",
+                AppLocalizations.of(context)!.report,
                 style: TextStyle(color: Reused.defaultColor(context)),
               ),
             ),
@@ -138,7 +139,7 @@ Widget PopMenu_deletepost(String uid, String postId) {
                     .delete();
               },
               child: Text(
-                "Delete",
+                AppLocalizations.of(context)!.delete,
                 style: TextStyle(color: Reused.defaultColor(context)),
               ),
             ),

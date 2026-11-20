@@ -8,6 +8,7 @@ import 'package:instaclone/screens/profile/myprofile/widget.dart';
 import 'package:instaclone/screens/start/widget.dart';
 import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 import 'package:async/async.dart'; // For StreamZip
 
 Widget PostImage(
@@ -255,7 +256,7 @@ Widget Interactions(
                       ),
                     ),
                     AutoSizeText(
-                      "share",
+                      AppLocalizations.of(context)!.share,
                       style: TextStyle(
                         color: Reused.defaultColor(context),
                         fontSize: 16,

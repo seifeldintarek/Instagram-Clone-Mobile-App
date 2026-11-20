@@ -11,6 +11,7 @@ import 'package:instaclone/screens/settings/Settings.dart';
 import 'package:instaclone/screens/start/Widget.dart';
 
 import 'package:url_launcher/url_launcher.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 class Myprofile extends StatefulWidget {
   const Myprofile({super.key});
@@ -242,7 +243,7 @@ class _ProfileState extends State<Myprofile> {
               height: screenHeight * .055,
               child: Reused.App_Button(
                 context,
-                "Edit Profile",
+                AppLocalizations.of(context)!.editProfile,
                 () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => Editprofile()),
@@ -306,7 +307,7 @@ class _ProfileState extends State<Myprofile> {
                       if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                         return Center(
                           child: Text(
-                            "No posts yet.",
+                            AppLocalizations.of(context)!.noPostsYet,
                             style: TextStyle(color: Colors.white),
                           ),
                         );
@@ -332,7 +333,7 @@ class _ProfileState extends State<Myprofile> {
                       if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                         return Center(
                           child: Text(
-                            "No reels yet.",
+                            AppLocalizations.of(context)!.noReelsYet,
                             style: TextStyle(color: Colors.white),
                           ),
                         );
@@ -344,7 +345,7 @@ class _ProfileState extends State<Myprofile> {
 
                   Center(
                     child: Text(
-                      "No tagged posts.",
+                      AppLocalizations.of(context)!.noTaggedPosts,
                       style: TextStyle(
                         color: Reused.defaultColor(context),
                         fontSize: 16,

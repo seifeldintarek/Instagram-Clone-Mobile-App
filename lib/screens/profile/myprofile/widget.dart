@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 import 'package:instaclone/screens/posts/widget.dart';
 import 'package:instaclone/screens/story/addstory.dart';
 import 'package:instaclone/screens/templates/storytemp.dart';
@@ -143,13 +144,29 @@ Widget buildStat(BuildContext context, String label, String uid) {
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
           ),
           Text(
-            label,
+            statLabel(context, label),
             style: TextStyle(color: Reused.defaultColor(context), fontSize: 13),
           ),
         ],
       );
     },
   );
+}
+
+// label stays English as it is used as the Firestore subcollection name,
+// only the displayed text is translated
+String statLabel(BuildContext context, String label) {
+  final l10n = AppLocalizations.of(context)!;
+  switch (label) {
+    case "Posts":
+      return l10n.posts;
+    case "Followers":
+      return l10n.followers;
+    case "Following":
+      return l10n.following;
+    default:
+      return label;
+  }
 }
 
 Stream<int> _statCountStream(String uid, String label) async* {

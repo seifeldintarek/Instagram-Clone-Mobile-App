@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/start/Widget.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 class Splash extends StatefulWidget {
   const Splash({super.key});
@@ -36,7 +37,7 @@ class _SplashState extends State<Splash> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              "Instagram",
+              AppLocalizations.of(context)!.instagram,
               style: TextStyle(
                 fontSize: 40,
                 fontFamily: "Billiardo",

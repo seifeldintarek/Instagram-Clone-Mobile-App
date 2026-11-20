@@ -8,6 +8,7 @@ import 'package:instaclone/screens/posts/widget.dart';
 import 'package:instaclone/screens/profile/myprofile/widget.dart';
 import 'package:instaclone/screens/start/widget.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 class Othersprofile extends StatefulWidget {
   final String uid;
@@ -226,7 +227,7 @@ class _OthersprofileState extends State<Othersprofile> {
                     height: screenHeight * .035,
                     child: Reused.App_Button(
                       context,
-                      "Follow",
+                      AppLocalizations.of(context)!.follow,
                       () async {
                         await FollowandUnfollow(getuid()!, widget.uid, true);
                       },
@@ -250,7 +251,7 @@ class _OthersprofileState extends State<Othersprofile> {
                 children: [
                   Reused.App_Button(
                     context,
-                    "Message",
+                    AppLocalizations.of(context)!.message,
                     () async {
                       String? username = await getUsername(widget.uid);
                       Navigator.push(
@@ -276,7 +277,7 @@ class _OthersprofileState extends State<Othersprofile> {
 
                   Reused.App_Button(
                     context,
-                    "Subscribe",
+                    AppLocalizations.of(context)!.subscribe,
                     () {},
                     screenHeight,
                     screenWidth * .07,
@@ -289,7 +290,7 @@ class _OthersprofileState extends State<Othersprofile> {
 
                   Reused.App_Button(
                     context,
-                    "Contact",
+                    AppLocalizations.of(context)!.contact,
                     () {},
                     screenHeight,
                     screenWidth * .07,
@@ -352,7 +353,7 @@ class _OthersprofileState extends State<Othersprofile> {
                       if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                         return Center(
                           child: Text(
-                            "No posts yet.",
+                            AppLocalizations.of(context)!.noPostsYet,
                             style: TextStyle(color: Colors.white),
                           ),
                         );
@@ -378,7 +379,7 @@ class _OthersprofileState extends State<Othersprofile> {
                       if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                         return Center(
                           child: Text(
-                            "No reels yet.",
+                            AppLocalizations.of(context)!.noReelsYet,
                             style: TextStyle(color: Colors.white),
                           ),
                         );
@@ -390,7 +391,7 @@ class _OthersprofileState extends State<Othersprofile> {
 
                   Center(
                     child: Text(
-                      "No tagged posts.",
+                      AppLocalizations.of(context)!.noTaggedPosts,
                       style: TextStyle(
                         color: Reused.defaultColor(context),
                         fontSize: 16,

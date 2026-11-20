@@ -3,6 +3,7 @@ import 'package:instaclone/core/default.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:instaclone/screens/profile/others/OthersProfile.dart';
 import 'package:instaclone/screens/search/widgets.dart';
+import 'package:instaclone/l10n/app_localizations.dart';
 
 class SearchAndExplore extends StatefulWidget {
   const SearchAndExplore({super.key});
@@ -57,7 +58,7 @@ class _SearchAndExploreState extends State<SearchAndExplore> {
                 controller: search,
                 onChanged: onSearchChanged,
                 decoration: InputDecoration(
-                  hintText: "Search...",
+                  hintText: "${AppLocalizations.of(context)!.search}...",
                   prefixIcon: Icon(Icons.search),
                   suffixIcon: IconButton(
                     icon: Icon(Icons.clear),
