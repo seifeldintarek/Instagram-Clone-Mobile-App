@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -115,33 +117,94 @@ Widget buildPostCard({
 }
 
 Future<List<QueryDocumentSnapshot>> fetchAllPosts(List<String> uids) async {
-  List<QueryDocumentSnapshot> allPosts = [];
+  // Skip empty UIDs
+  final validUids = uids.where((uid) => uid.trim().isNotEmpty).toSet();
 
-  for (String uid in uids) {
-    // Skip empty UIDs
-    if (uid.isEmpty || uid.trim().isEmpty) {
-      print('Skipping empty UID: "$uid"');
-      continue;
-    }
+  // Fetch every user's posts in parallel instead of one user after another
+  final results = await Future.wait(
+    validUids.map((uid) async {
+      try {
+        final postsSnapshot =
+            await FirebaseFirestore.instance
+                .collection('users')
+                .doc(uid)
+                .collection('posts')
+                .get();
+        return postsSnapshot.docs;
+      } catch (e) {
+        print('Error fetching posts for user $uid: $e');
+        return <QueryDocumentSnapshot>[];
+      }
+    }),
+  );
 
-    try {
-      print('Fetching posts for UID: $uid');
-      final postsSnapshot =
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(uid)
-              .collection('posts')
-              .get();
-
-      allPosts.addAll(postsSnapshot.docs);
-      print('Found ${postsSnapshot.docs.length} posts for UID: $uid');
-    } catch (e) {
-      print('Error fetching posts for user $uid: $e');
-    }
-  }
+  // Skip placeholder docs (e.g. the 'postId' doc created on sign up)
+  final allPosts =
+      results.expand((docs) => docs).where((doc) {
+        final data = doc.data() as Map<String, dynamic>?;
+        final mediaUrl = data?['mediaUrl'];
+        return mediaUrl is String && mediaUrl.isNotEmpty;
+      }).toList();
 
   print('Total posts found: ${allPosts.length}');
   return allPosts;
+}
+
+// Fetches the posts of the given users and orders them as a home feed
+Future<List<QueryDocumentSnapshot>> loadFeedPosts(List<String> uids) async {
+  final posts = await fetchAllPosts(uids);
+  return rankFeedPosts(posts);
+}
+
+// Orders posts randomly while giving priority to the latest ones,
+// and avoids showing posts of the same user back to back.
+//
+// Each post gets a random key weighted by its age (weighted random shuffle):
+// a post loses half of its weight for every [halfLifeHours] it gets older,
+// so recent posts are very likely to come first but the order stays mixed.
+List<QueryDocumentSnapshot> rankFeedPosts(
+  List<QueryDocumentSnapshot> posts, {
+  double halfLifeHours = 24,
+  Random? random,
+}) {
+  final rng = random ?? Random();
+  final now = DateTime.now();
+
+  final keys = <QueryDocumentSnapshot, double>{};
+  for (final doc in posts) {
+    final data = doc.data() as Map<String, dynamic>;
+    final createdAt = data['createdAt'];
+    final ageHours =
+        createdAt is Timestamp
+            ? max(0, now.difference(createdAt.toDate()).inMinutes / 60)
+            : 0; // pending server timestamp => just posted
+
+    double u = rng.nextDouble();
+    while (u == 0) {
+      u = rng.nextDouble();
+    }
+    // Lower key = shown earlier (log-space form avoids underflow for old posts)
+    keys[doc] = log(-log(u)) + ageHours * ln2 / halfLifeHours;
+  }
+
+  final ranked = [...posts]..sort((a, b) => keys[a]!.compareTo(keys[b]!));
+
+  // Spread users out: if the next post has the same owner as the previous
+  // one, pull forward the next best ranked post from a different user.
+  final feed = <QueryDocumentSnapshot>[];
+  String? lastUid;
+  while (ranked.isNotEmpty) {
+    int index = ranked.indexWhere(
+      (doc) => (doc.data() as Map<String, dynamic>)['uid'] != lastUid,
+    );
+    if (index == -1) index = 0;
+
+    final doc = ranked.removeAt(index);
+    lastUid = (doc.data() as Map<String, dynamic>)['uid'];
+    feed.add(doc);
+  }
+
+  return feed;
 }
 
 Future<List<String>> filterUidsWithActiveStories(List<String> uids) async {

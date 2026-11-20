@@ -19,10 +19,33 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  // Feed is cached so it doesn't get reshuffled on every rebuild,
+  // it is only reloaded when the followed accounts change or on refresh
+  Future<List<QueryDocumentSnapshot>>? feedFuture;
+  List<String> feedUids = [];
+
   @override
   void initState() {
     // TODO: implement initState
     super.initState();
+  }
+
+  Future<List<QueryDocumentSnapshot>> getFeed(List<String> uids) {
+    final sortedUids = [...uids]..sort();
+    if (feedFuture == null || sortedUids.join(',') != feedUids.join(',')) {
+      feedUids = sortedUids;
+      feedFuture = loadFeedPosts(sortedUids);
+    }
+    return feedFuture!;
+  }
+
+  Future<void> refreshFeed() async {
+    if (feedUids.isEmpty) return;
+    final future = loadFeedPosts(feedUids);
+    setState(() {
+      feedFuture = future;
+    });
+    await future;
   }
 
   @override
@@ -82,105 +105,113 @@ class _HomeState extends State<Home> {
         ],
       ),
 
-      body: ListView(
-        children: [
-          // stories
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: screen_Width * .04),
-            width: screen_Width,
-            height: screen_Height * .13,
-            child: StreamBuilder<QuerySnapshot>(
-              stream:
-                  FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(getuid()!)
-                      .collection('following')
-                      .snapshots(),
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                final followingDocs = snapshot.data!.docs;
-                final allUids = [
-                  getuid()!,
-                  ...followingDocs.map((doc) => doc.id),
-                ];
-
-                return FutureBuilder<List<String>>(
-                  future: filterUidsWithActiveStories(allUids),
-                  builder: (context, activeSnapshot) {
-                    if (!activeSnapshot.hasData) {
+      body: RefreshIndicator(
+        onRefresh: refreshFeed,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // stories
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: screen_Width * .04),
+                width: screen_Width,
+                height: screen_Height * .13,
+                child: StreamBuilder<QuerySnapshot>(
+                  stream:
+                      FirebaseFirestore.instance
+                          .collection('users')
+                          .doc(getuid()!)
+                          .collection('following')
+                          .snapshots(),
+                  builder: (context, snapshot) {
+                    if (!snapshot.hasData) {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    final activeUids = activeSnapshot.data!;
-                    if (activeUids.isEmpty) {
-                      return Center(
-                        child: Text(
-                          "No active stories",
-                          style: TextStyle(color: Reused.defaultColor(context)),
-                        ),
-                      );
-                    }
+                    final followingDocs = snapshot.data!.docs;
+                    final allUids = [
+                      getuid()!,
+                      ...followingDocs.map((doc) => doc.id),
+                    ];
 
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: screen_Width * .03,
-                      ),
-                      itemCount: activeUids.length,
-                      separatorBuilder:
-                          (context, index) => const SizedBox(width: 10),
-                      itemBuilder: (context, index) {
-                        final uid = activeUids[index];
+                    return FutureBuilder<List<String>>(
+                      future: filterUidsWithActiveStories(allUids),
+                      builder: (context, activeSnapshot) {
+                        if (!activeSnapshot.hasData) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
 
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            buildProfilePicture(context, 35, uid),
-                            StreamBuilder<DocumentSnapshot>(
-                              stream:
-                                  FirebaseFirestore.instance
-                                      .collection('users')
-                                      .doc(uid)
-                                      .snapshots(),
-                              builder: (context, userSnapshot) {
-                                if (!userSnapshot.hasData ||
-                                    !userSnapshot.data!.exists) {
-                                  return const SizedBox();
-                                }
-                                final userData =
-                                    userSnapshot.data!.data()
-                                        as Map<String, dynamic>;
-                                return SizedBox(
-                                  width: 50,
-                                  child: Text(
-                                    userData['Username'] ?? '',
-                                    style: TextStyle(
-                                      color: Reused.defaultColor(context),
-                                      fontSize: 11,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                );
-                              },
+                        final activeUids = activeSnapshot.data!;
+                        if (activeUids.isEmpty) {
+                          return Center(
+                            child: Text(
+                              "No active stories",
+                              style: TextStyle(
+                                color: Reused.defaultColor(context),
+                              ),
                             ),
-                          ],
+                          );
+                        }
+
+                        return ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: screen_Width * .03,
+                          ),
+                          itemCount: activeUids.length,
+                          separatorBuilder:
+                              (context, index) => const SizedBox(width: 10),
+                          itemBuilder: (context, index) {
+                            final uid = activeUids[index];
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                buildProfilePicture(context, 35, uid),
+                                StreamBuilder<DocumentSnapshot>(
+                                  stream:
+                                      FirebaseFirestore.instance
+                                          .collection('users')
+                                          .doc(uid)
+                                          .snapshots(),
+                                  builder: (context, userSnapshot) {
+                                    if (!userSnapshot.hasData ||
+                                        !userSnapshot.data!.exists) {
+                                      return const SizedBox();
+                                    }
+                                    final userData =
+                                        userSnapshot.data!.data()
+                                            as Map<String, dynamic>;
+                                    return SizedBox(
+                                      width: 50,
+                                      child: Text(
+                                        userData['Username'] ?? '',
+                                        style: TextStyle(
+                                          color: Reused.defaultColor(context),
+                                          fontSize: 11,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            );
+                          },
                         );
                       },
                     );
                   },
-                );
-              },
+                ),
+              ),
             ),
-          ),
-          SizedBox(height: screen_Height * .02),
-          // POSTS
-          Container(
-            child: StreamBuilder<QuerySnapshot>(
+            SliverToBoxAdapter(child: SizedBox(height: screen_Height * .02)),
+            // POSTS
+            StreamBuilder<QuerySnapshot>(
               stream:
                   FirebaseFirestore.instance
                       .collection('users')
@@ -189,7 +220,9 @@ class _HomeState extends State<Home> {
                       .snapshots(),
               builder: (context, followingSnapshot) {
                 if (!followingSnapshot.hasData) {
-                  return Center(child: CircularProgressIndicator());
+                  return SliverToBoxAdapter(
+                    child: Center(child: CircularProgressIndicator()),
+                  );
                 }
 
                 // Filter out empty/null UIDs
@@ -201,12 +234,14 @@ class _HomeState extends State<Home> {
 
                 final currentUid = getuid();
                 if (currentUid == null || currentUid.isEmpty) {
-                  return Center(
-                    child: Text(
-                      "User not authenticated",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Reused.defaultColor(context),
+                  return SliverToBoxAdapter(
+                    child: Center(
+                      child: Text(
+                        "User not authenticated",
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Reused.defaultColor(context),
+                        ),
                       ),
                     ),
                   );
@@ -214,44 +249,38 @@ class _HomeState extends State<Home> {
 
                 final allUids = [currentUid, ...followingUids];
 
-                // Use FutureBuilder to fetch all posts at once
+                // Posts of all users mixed randomly, latest posts first
                 return FutureBuilder<List<QueryDocumentSnapshot>>(
-                  future: fetchAllPosts(allUids),
+                  future: getFeed(allUids),
                   builder: (context, snapshot) {
                     if (!snapshot.hasData ||
                         snapshot.connectionState == ConnectionState.waiting) {
-                      return Center(child: CircularProgressIndicator());
+                      return SliverToBoxAdapter(
+                        child: Center(child: CircularProgressIndicator()),
+                      );
                     }
 
                     if (snapshot.data!.isEmpty) {
-                      return Center(
-                        child: Text(
-                          "No posts to show",
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Reused.defaultColor(context),
+                      return SliverToBoxAdapter(
+                        child: Center(
+                          child: Text(
+                            "No posts to show",
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Reused.defaultColor(context),
+                            ),
                           ),
                         ),
                       );
                     }
 
-                    // Sort all posts by timestamp
                     final allPosts = snapshot.data!;
-                    allPosts.sort((a, b) {
-                      final aData = a.data() as Map<String, dynamic>;
-                      final bData = b.data() as Map<String, dynamic>;
-                      final aTime = aData['timestamp'] as Timestamp?;
-                      final bTime = bData['timestamp'] as Timestamp?;
-                      if (aTime == null || bTime == null) return 0;
-                      return bTime.compareTo(aTime); // descending order
-                    });
 
-                    return ListView.separated(
+                    // Built lazily while scrolling
+                    return SliverList.separated(
                       separatorBuilder:
                           (context, index) =>
                               SizedBox(height: screen_Height * .015),
-                      shrinkWrap: true,
-                      physics: NeverScrollableScrollPhysics(),
                       itemCount: allPosts.length,
                       itemBuilder: (context, index) {
                         final doc = allPosts[index];
@@ -275,8 +304,8 @@ class _HomeState extends State<Home> {
                 );
               },
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
