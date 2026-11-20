@@ -467,82 +467,90 @@ void showCommentsBottomSheet(
                     ),
                   ),
                   Divider(color: Colors.grey.shade700),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _commentController,
-                            style: TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              hintText: 'Add a comment...',
-                              hintStyle: TextStyle(
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _commentController,
+                              style: TextStyle(
                                 color: Reused.defaultColor(context),
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(25),
-                              ),
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
+                              decoration: InputDecoration(
+                                hintText: 'Add a comment...',
+                                hintStyle: TextStyle(
+                                  color: Reused.defaultColor(context),
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(25),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 10,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        isSending
-                            ? Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12.0,
-                              ),
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                          isSending
+                              ? Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12.0,
                                 ),
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              )
+                              : IconButton(
+                                icon: Icon(
+                                  Icons.send,
+                                  color: Reused.defaultColor(context),
+                                ),
+                                onPressed: () async {
+                                  String? username = await getUsername(
+                                    getuid()!,
+                                  );
+                                  Push_Notification(
+                                    uid,
+                                    "comment",
+                                    "${username} commented on your post",
+                                    postId,
+                                  );
+
+                                  final text = _commentController.text.trim();
+                                  if (text.isEmpty) return;
+
+                                  setModalState(() => isSending = true);
+
+                                  await FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(uid)
+                                      .collection('posts')
+                                      .doc(postId)
+                                      .collection('comments')
+                                      .add({
+                                        'text': text,
+                                        'authorId': uid,
+                                        'author': await getUsername(uid),
+                                        'timestamp':
+                                            FieldValue.serverTimestamp(),
+                                      });
+
+                                  _commentController.clear();
+                                  setModalState(() => isSending = false);
+                                },
                               ),
-                            )
-                            : IconButton(
-                              icon: Icon(
-                                Icons.send,
-                                color: Reused.defaultColor(context),
-                              ),
-                              onPressed: () async {
-                                String? username = await getUsername(getuid()!);
-                                Push_Notification(
-                                  uid,
-                                  "comment",
-                                  "${username} commented on your post",
-                                  postId,
-                                );
-
-                                final text = _commentController.text.trim();
-                                if (text.isEmpty) return;
-
-                                setModalState(() => isSending = true);
-
-                                await FirebaseFirestore.instance
-                                    .collection('users')
-                                    .doc(uid)
-                                    .collection('posts')
-                                    .doc(postId)
-                                    .collection('comments')
-                                    .add({
-                                      'text': text,
-                                      'authorId': uid,
-                                      'author': await getUsername(uid),
-                                      'timestamp': FieldValue.serverTimestamp(),
-                                    });
-
-                                _commentController.clear();
-                                setModalState(() => isSending = false);
-                              },
-                            ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
