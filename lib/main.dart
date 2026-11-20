@@ -3,6 +3,8 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:instaclone/root/app_root.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:instaclone/screens/start/widget.dart';
 import 'package:instaclone/root/themes.dart';
 import 'package:instaclone/screens/KeepAlive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -23,6 +25,12 @@ void main() async {
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
   print('Supabase initialized!');
+
+  // Whenever a Firebase user signs in (email, Google, Facebook, register),
+  // make sure Supabase also has a session — Settings > Sign out clears it.
+  FirebaseAuth.instance.authStateChanges().listen((user) {
+    if (user != null) ensureSupabaseSession();
+  });
 
   const AndroidInitializationSettings androidInit =
       AndroidInitializationSettings('@mipmap/ic_launcher');

@@ -167,7 +167,7 @@ class _AddPostState extends State<AddPost> {
                             isVideo,
                           );
 
-                          Navigator.pop(context);
+                          if (context.mounted) Navigator.pop(context);
                         },
                         screen_Height * .055,
                         screen_Width * .3,

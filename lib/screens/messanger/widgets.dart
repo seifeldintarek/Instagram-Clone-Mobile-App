@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/notifications/widget.dart';
-import 'package:instaclone/screens/start/Widget.dart';
+import 'package:instaclone/screens/start/widget.dart';
 
 Widget Messagefield(
   BuildContext context,

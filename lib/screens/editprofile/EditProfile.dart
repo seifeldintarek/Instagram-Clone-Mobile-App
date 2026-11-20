@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/editprofile/Widget.dart';
-import 'package:instaclone/screens/start/Widget.dart';
+import 'package:instaclone/screens/start/widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:instaclone/l10n/app_localizations.dart';
 
@@ -159,9 +159,15 @@ class _ProfileState extends State<Editprofile> {
         actions: [
           TextButton(
             onPressed: () async {
-              final session = Supabase.instance.client.auth.currentSession;
-              if (session == null) {
+              if (!await ensureSupabaseSession()) {
                 print('⚠️ No Supabase session. User not signed in.');
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not connect to storage. Try again.'),
+                    ),
+                  );
+                }
                 return;
               }
 

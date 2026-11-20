@@ -8,7 +8,7 @@ import 'package:instaclone/screens/posts/AddPost.dart';
 import 'package:instaclone/screens/posts/widget.dart';
 import 'package:instaclone/screens/profile/myprofile/widget.dart';
 import 'package:instaclone/screens/settings/Settings.dart';
-import 'package:instaclone/screens/start/Widget.dart';
+import 'package:instaclone/screens/start/widget.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 import 'package:instaclone/l10n/app_localizations.dart';

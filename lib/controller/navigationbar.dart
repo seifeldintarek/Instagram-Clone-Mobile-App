@@ -12,7 +12,7 @@ import 'package:instaclone/screens/posts/cameracapture.dart';
 import 'package:instaclone/screens/profile/myprofile/MyProfile.dart';
 import 'package:instaclone/screens/notifications/Notifications.dart';
 import 'package:instaclone/screens/search/Search.dart';
-import 'package:instaclone/screens/start/Widget.dart';
+import 'package:instaclone/screens/start/widget.dart';
 
 class Navbar extends StatefulWidget {
   const Navbar({super.key});

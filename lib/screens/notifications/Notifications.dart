@@ -4,7 +4,7 @@ import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/messanger/messaging.dart';
 import 'package:instaclone/screens/profile/myprofile/widget.dart';
 import 'package:instaclone/screens/profile/others/OthersProfile.dart';
-import 'package:instaclone/screens/start/Widget.dart';
+import 'package:instaclone/screens/start/widget.dart';
 import 'package:instaclone/screens/templates/posttemplate.dart';
 
 class NotificationsScreen extends StatelessWidget {

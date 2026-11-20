@@ -18,6 +18,7 @@ Widget buildPostCard({
   required bool isLiked,
   required VoidCallback toggleLike,
   String? caption,
+  VoidCallback? onDeleted,
 }) {
   double screenHeight = MediaQuery.sizeOf(context).height;
   double screenWidth = MediaQuery.sizeOf(context).width;
@@ -86,7 +87,7 @@ Widget buildPostCard({
               ],
             ),
             getuid()! == uid
-                ? PopMenu_deletepost(uid, postId)
+                ? PopMenu_deletepost(uid, postId, onDeleted: onDeleted)
                 : PopMenu_othes(uid),
           ],
         ),

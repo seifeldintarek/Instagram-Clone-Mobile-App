@@ -147,7 +147,11 @@ class _ReelTemplateState extends State<ReelTemplate> {
                       ),
 
                       getuid()! == widget.uid
-                          ? PopMenu_deletepost(widget.uid!, widget.postId!)
+                          ? PopMenu_deletepost(
+                            widget.uid!,
+                            widget.postId!,
+                            onDeleted: () => Navigator.pop(context),
+                          )
                           : PopMenu_othes(widget.uid!),
                     ],
                   ),

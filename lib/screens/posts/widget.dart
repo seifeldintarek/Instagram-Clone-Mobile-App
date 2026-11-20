@@ -40,6 +40,8 @@ Future<void> uploadMediaFile(
   final uid = getuid()!;
   final firestore = FirebaseFirestore.instance;
   final String type;
+  // Grabbed before the awaits, the screen may be gone when the upload ends
+  final messenger = ScaffoldMessenger.of(context);
 
   String? downloadUrl;
   final isVid = isVideo(filePath);
@@ -70,13 +72,9 @@ Future<void> uploadMediaFile(
       'uid': getuid()!,
     });
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Upload successful!')));
+    messenger.showSnackBar(SnackBar(content: Text('Upload successful!')));
   } else {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Upload failed.')));
+    messenger.showSnackBar(SnackBar(content: Text('Upload failed.')));
   }
 }
 

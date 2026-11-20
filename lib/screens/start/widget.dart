@@ -45,18 +45,29 @@ Future<bool> isVerified(String uid) async {
   return false;
 }
 
+/// Makes sure Supabase has a session (anonymous). Returns true on success.
+/// Call this after every Firebase login/register, since signing out in
+/// Settings also clears the Supabase session.
+Future<bool> ensureSupabaseSession() async {
+  final auth = Supabase.instance.client.auth;
+  if (auth.currentSession != null) return true;
+  try {
+    final res = await auth.signInAnonymously();
+    print('✅ Supabase anonymous sign-in: ${res.user?.id}');
+    return res.session != null;
+  } on AuthException catch (e) {
+    print('❌ Supabase sign-in failed: ${e.statusCode} ${e.message}');
+    return false;
+  } catch (e) {
+    print('❌ Supabase sign-in failed: $e');
+    return false;
+  }
+}
+
 void startNavigate(BuildContext context) {
   Future.delayed(const Duration(milliseconds: 1000), () async {
     // 🔐 Ensure Supabase has a session
-    final supabase = Supabase.instance.client;
-    if (supabase.auth.currentSession == null) {
-      final res = await supabase.auth.signInAnonymously();
-      if (res.user != null) {
-        print('✅ Supabase anonymous sign-in');
-      } else {
-        print('❌ Supabase sign-in failed');
-      }
-    }
+    await ensureSupabaseSession();
 
     // ✅ Firebase Auth listener
     FirebaseAuth.instance.authStateChanges().listen((user) {

@@ -64,7 +64,7 @@ class _PostTemplateState extends State<PostTemplate> {
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
-            } else if (!snapshot.hasData) {
+            } else if (!snapshot.hasData || !snapshot.data!.exists) {
               return Text(
                 'Post not found or deleted',
                 style: TextStyle(
@@ -133,7 +133,11 @@ class _PostTemplateState extends State<PostTemplate> {
                       ),
 
                       getuid()! == widget.uid
-                          ? PopMenu_deletepost(widget.uid!, widget.postId!)
+                          ? PopMenu_deletepost(
+                            widget.uid!,
+                            widget.postId!,
+                            onDeleted: () => Navigator.pop(context),
+                          )
                           : PopMenu_othes(widget.uid!),
                     ],
                   ),

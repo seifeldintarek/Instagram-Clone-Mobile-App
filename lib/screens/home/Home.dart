@@ -8,7 +8,7 @@ import 'package:instaclone/screens/home/widget.dart';
 import 'package:instaclone/screens/posts/AddPost.dart';
 import 'package:instaclone/screens/posts/widget.dart';
 import 'package:instaclone/screens/profile/myprofile/widget.dart';
-import 'package:instaclone/screens/start/Widget.dart';
+import 'package:instaclone/screens/start/widget.dart';
 import 'package:instaclone/screens/templates/widget.dart';
 import 'package:instaclone/l10n/app_localizations.dart';
 
@@ -47,6 +47,15 @@ class _HomeState extends State<Home> {
       feedFuture = future;
     });
     await future;
+  }
+
+  // Removes a deleted post from the cached feed without reshuffling it
+  Future<void> removeFromFeed(String postId) async {
+    final posts = await feedFuture;
+    if (posts == null || !mounted) return;
+    setState(() {
+      posts.removeWhere((doc) => doc.id == postId);
+    });
   }
 
   @override
@@ -298,6 +307,7 @@ class _HomeState extends State<Home> {
                             await toggleLike(postId: doc.id, uid: uid);
                           },
                           caption: postData['caption'],
+                          onDeleted: () => removeFromFeed(doc.id),
                         );
                       },
                     );

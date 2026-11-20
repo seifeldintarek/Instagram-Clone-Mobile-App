@@ -5,7 +5,7 @@ import 'package:instaclone/screens/messanger/messaging.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:instaclone/core/default.dart';
 import 'package:instaclone/screens/profile/myprofile/widget.dart';
-import 'package:instaclone/screens/start/Widget.dart';
+import 'package:instaclone/screens/start/widget.dart';
 
 class ChatScreen extends StatefulWidget {
   ChatScreen({super.key});
