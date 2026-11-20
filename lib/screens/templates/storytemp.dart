@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:auto_size_text/auto_size_text.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:instaclone/screens/story/storyvideo.dart';
-import 'package:story/story_image.dart';
-import 'package:story/story_page_view.dart';
-import 'package:video_player/video_player.dart';
+import 'package:instaclone/core/default.dart';
+import 'package:instaclone/screens/home/widget.dart';
+import 'package:instaclone/screens/posts/widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:video_player/video_player.dart';
 
 class Storytemp extends StatefulWidget {
   final String uid;
@@ -14,76 +17,172 @@ class Storytemp extends StatefulWidget {
   _StorytempState createState() => _StorytempState();
 }
 
-class _StorytempState extends State<Storytemp> {
+class _StorytempState extends State<Storytemp>
+    with SingleTickerProviderStateMixin {
+  static const imageDuration = Duration(seconds: 5);
+
+  final supabase = Supabase.instance.client;
+
+  // Progress of the current story, its duration is set per story
+  // (5s for images, the real length for videos)
+  late final AnimationController progress;
+  late final Future<DocumentSnapshot> userFuture;
+  StreamSubscription<List<Map<String, dynamic>>>? storiesSub;
+
+  List<Map<String, dynamic>> stories = [];
+  bool storiesLoaded = false;
+  int index = 0;
+  String? shownStoryId;
+  VideoPlayerController? videoController;
+  bool closing = false;
+
   Future<void> _deleteExpiredStories() async {
-    final now = DateTime.now().toUtc().toIso8601String();
+    try {
+      final now = DateTime.now().toUtc().toIso8601String();
 
-    // fetch expired stories
-    final response = await supabase
-        .from('stories')
-        .select()
-        .lt('expiresAt', now);
+      // fetch expired stories
+      final expiredStories = await supabase
+          .from('stories')
+          .select('storyId, mediaUrl')
+          .lt('expiresAt', now);
 
-    final expiredStories = response as List<dynamic>?;
+      for (final story in expiredStories) {
+        // remove the file itself from storage (not its folder)
+        final filePath = postsBucketPath(story['mediaUrl']);
+        if (filePath != null) {
+          await supabase.storage.from('posts').remove([filePath]);
+        }
 
-    if (expiredStories == null || expiredStories.isEmpty) return;
-
-    for (final story in expiredStories) {
-      final userId = story['userId'];
-      final storyId = story['storyId'];
-
-      // remove file from storage
-      await supabase.storage.from('posts').remove(['$userId/stories/$storyId']);
-
-      // remove database row
-      await supabase.from('stories').delete().eq('storyId', storyId);
+        // remove database row
+        await supabase.from('stories').delete().eq('storyId', story['storyId']);
+      }
+    } catch (e) {
+      debugPrint('Error deleting expired stories: $e');
     }
   }
-
-  late ValueNotifier<IndicatorAnimationCommand> indicatorAnimationController;
-  late String username, profileImageUrl;
-  late bool isVerified, ok = true;
-  int ind = 0;
-  late final SupabaseClient supabase;
 
   @override
   void initState() {
     super.initState();
-    supabase = Supabase.instance.client;
 
-    indicatorAnimationController = ValueNotifier<IndicatorAnimationCommand>(
-      IndicatorAnimationCommand.resume,
-    );
+    progress = AnimationController(vsync: this)..addStatusListener((status) {
+      if (status == AnimationStatus.completed) next();
+    });
 
-    // Delete expired stories before fetching user info
+    // Delete expired stories before showing the user's ones
     _deleteExpiredStories();
 
-    // Fetch user info
-    _fetchUserInfo();
+    // User info comes from Firestore like the rest of the app
+    userFuture =
+        FirebaseFirestore.instance.collection('users').doc(widget.uid).get();
+
+    storiesSub = supabase
+        .from('stories')
+        .stream(primaryKey: ['storyId'])
+        .eq('userId', widget.uid)
+        .order('createdAt', ascending: true)
+        .listen(
+          (rows) {
+            if (!mounted) return;
+            setState(() {
+              stories = activeStories(rows);
+              storiesLoaded = true;
+              if (index >= stories.length) {
+                index = stories.isEmpty ? 0 : stories.length - 1;
+              }
+            });
+            showStory();
+          },
+          onError: (e) {
+            debugPrint('Error loading stories: $e');
+            if (mounted) setState(() => storiesLoaded = true);
+          },
+        );
   }
 
-  Future<void> _fetchUserInfo() async {
-    final response =
-        await supabase
-            .from('users')
-            .select()
-            .eq('id', widget.uid)
-            .maybeSingle();
+  // Sets up the media of the current story and starts its progress
+  void showStory() {
+    if (stories.isEmpty) return;
+    final story = stories[index];
+    final storyId = story['storyId'];
+    if (storyId == shownStoryId) return; // already showing (stream update)
 
-    if (response != null) {
-      setState(() {
-        username = response['Username'];
-        profileImageUrl =
-            '${response['ProfilePicture']}?t=${DateTime.now().millisecondsSinceEpoch}';
-        isVerified = response['isVerified'] ?? false;
-        ok = !ok;
+    shownStoryId = storyId;
+    progress.stop();
+    progress.value = 0;
+    videoController?.dispose();
+    videoController = null;
+
+    final mediaUrl = story['mediaUrl'] as String;
+
+    if (story['type'] == 'video') {
+      final controller = VideoPlayerController.networkUrl(Uri.parse(mediaUrl));
+      videoController = controller;
+      controller
+          .initialize()
+          .then((_) {
+            if (!mounted || shownStoryId != storyId) return;
+            final duration = controller.value.duration;
+            progress.duration =
+                duration > Duration.zero ? duration : imageDuration;
+            controller.play();
+            progress.forward(from: 0);
+            setState(() {});
+          })
+          .catchError((e) {
+            debugPrint('Error loading story video: $e');
+            if (mounted && shownStoryId == storyId) next();
+          });
+    } else {
+      progress.duration = imageDuration;
+      // Start counting once the image is loaded
+      precacheImage(
+        NetworkImage(mediaUrl),
+        context,
+        onError: (e, _) => debugPrint('Error loading story image: $e'),
+      ).then((_) {
+        if (mounted && shownStoryId == storyId) progress.forward(from: 0);
       });
     }
+    setState(() {});
+  }
+
+  void next() {
+    if (index < stories.length - 1) {
+      index++;
+      showStory();
+    } else {
+      close();
+    }
+  }
+
+  void previous() {
+    if (index > 0) index--;
+    shownStoryId = null; // restart the story even if it's the same one
+    showStory();
+  }
+
+  void pause() {
+    progress.stop();
+    videoController?.pause();
+  }
+
+  void resume() {
+    videoController?.play();
+    if (shownStoryId != null) progress.forward();
+  }
+
+  void close() {
+    if (closing || !mounted) return;
+    closing = true;
+    Navigator.pop(context);
   }
 
   @override
   void dispose() {
-    indicatorAnimationController.dispose();
+    storiesSub?.cancel();
+    progress.dispose();
+    videoController?.dispose();
     super.dispose();
   }
 
@@ -92,152 +191,181 @@ class _StorytempState extends State<Storytemp> {
     double screen_Height = MediaQuery.sizeOf(context).height,
         screen_Width = MediaQuery.sizeOf(context).width;
 
-    return ok
-        ? const Center(child: CircularProgressIndicator())
-        : Scaffold(
-          body: StreamBuilder<List<Map<String, dynamic>>>(
-            stream: supabase
-                .from('stories')
-                .stream(primaryKey: ['storyId'])
-                .eq('userId', widget.uid)
-                .order('createdAt', ascending: true),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final storiesList = snapshot.data!;
-              if (storiesList.isEmpty) {
-                return const Center(child: Text("No stories available"));
-              }
-
-              // Preload durations for each story
-              return FutureBuilder<List<Duration>>(
-                future: Future.wait(
-                  storiesList.map((story) async {
-                    if (story['type'] == 'video') {
-                      return await getVideoDuration(story['mediaUrl']) ??
-                          const Duration(seconds: 5);
-                    } else {
-                      return const Duration(seconds: 5);
-                    }
-                  }),
-                ),
-                builder: (context, durationSnapshot) {
-                  if (!durationSnapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  final durations = durationSnapshot.data!;
-
-                  return StoryPageView(
-                    indicatorAnimationController: indicatorAnimationController,
-                    itemBuilder: (context, pageIndex, storyIndex) {
-                      final story = storiesList[storyIndex];
-                      return Stack(
-                        children: [
-                          const Positioned.fill(
-                            child: ColoredBox(color: Colors.black),
-                          ),
-                          Positioned.fill(
-                            child:
-                                story['type'] == 'image'
-                                    ? StoryImage(
-                                      key: ValueKey(story['mediaUrl']),
-                                      imageProvider: NetworkImage(
-                                        story['mediaUrl'],
-                                      ),
-                                      fit: BoxFit.fitWidth,
-                                    )
-                                    : StoryVideo(videoUrl: story['mediaUrl']),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.only(
-                              top: screen_Height * .1,
-                              left: screen_Width * .03,
-                            ),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 25,
-                                  backgroundImage: NetworkImage(
-                                    profileImageUrl,
-                                  ),
-                                ),
-                                SizedBox(width: screen_Width * .03),
-                                AutoSizeText(
-                                  username + " ",
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                Visibility(
-                                  visible: isVerified,
-                                  child: const Icon(
-                                    Icons.verified,
-                                    color: Colors.blue,
-                                    size: 15,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                    gestureItemBuilder: (context, pageIndex, storyIndex) {
-                      return Align(
-                        alignment: Alignment.topRight,
-                        child: Padding(
-                          padding: EdgeInsets.only(top: screen_Height * .1),
-                          child: IconButton(
-                            padding: EdgeInsets.zero,
-                            color: Colors.white,
-                            icon: const Icon(Icons.close),
-                            onPressed: () {
-                              setState(() {
-                                ind = (ind + 1).clamp(0, durations.length - 1);
-                              });
-                              Navigator.pop(context);
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                    pageLength: 1,
-                    storyLength: (_) => storiesList.length,
-                    onPageLimitReached: () {
-                      setState(() {
-                        ind = (ind + 1).clamp(0, durations.length - 1);
-                      });
-                      Navigator.pop(context);
-                    },
-                    indicatorDuration:
-                        durations.isNotEmpty
-                            ? durations[ind.clamp(0, durations.length - 1)]
-                            : const Duration(seconds: 5),
-                    indicatorVisitedColor: Colors.white,
-                    indicatorUnvisitedColor: Colors.grey,
-                    indicatorPadding: EdgeInsets.only(
-                      right: screen_Width * .03,
-                      left: screen_Width * .03,
-                      top: screen_Height * .07,
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child:
+            !storiesLoaded
+                ? const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                )
+                : stories.isEmpty
+                ? Stack(
+                  children: [
+                    const Center(
+                      child: Text(
+                        "No stories available",
+                        style: TextStyle(color: Colors.white),
+                      ),
                     ),
-                    indicatorHeight: 2,
-                  );
-                },
-              );
-            },
-          ),
-        );
+                    Align(
+                      alignment: AlignmentDirectional.topEnd,
+                      child: IconButton(
+                        color: Colors.white,
+                        icon: const Icon(Icons.close),
+                        onPressed: close,
+                      ),
+                    ),
+                  ],
+                )
+                : GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  // Tap the start side to go back, the rest to go forward
+                  // (start side is the right one in Arabic)
+                  onTapUp: (details) {
+                    final isRtl =
+                        Directionality.of(context) == TextDirection.rtl;
+                    final x = details.localPosition.dx;
+                    final tappedStart =
+                        isRtl ? x > screen_Width * 2 / 3 : x < screen_Width / 3;
+                    tappedStart ? previous() : next();
+                  },
+                  // Hold to pause
+                  onLongPressStart: (_) => pause(),
+                  onLongPressEnd: (_) => resume(),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: storyMedia()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: screen_Width * .03,
+                          vertical: screen_Height * .01,
+                        ),
+                        child: Column(
+                          children: [
+                            progressBars(),
+                            SizedBox(height: screen_Height * .01),
+                            storyHeader(screen_Width),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+      ),
+    );
   }
-}
 
-Future<Duration?> getVideoDuration(String videoUrl) async {
-  final controller = VideoPlayerController.network(videoUrl);
-  await controller.initialize();
-  final duration = controller.value.duration;
-  await controller.dispose();
-  return duration;
+  Widget storyMedia() {
+    final story = stories[index];
+    final mediaUrl = story['mediaUrl'] as String;
+
+    if (story['type'] == 'video') {
+      final controller = videoController;
+      if (controller == null || !controller.value.isInitialized) {
+        return const Center(
+          child: CircularProgressIndicator(color: Colors.white),
+        );
+      }
+      return Center(
+        child: AspectRatio(
+          aspectRatio: controller.value.aspectRatio,
+          child: VideoPlayer(controller),
+        ),
+      );
+    }
+
+    return Image.network(
+      mediaUrl,
+      key: ValueKey(mediaUrl),
+      fit: BoxFit.fitWidth,
+      loadingBuilder:
+          (context, child, loadingProgress) =>
+              loadingProgress == null
+                  ? child
+                  : const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
+      errorBuilder:
+          (context, error, stackTrace) => const Center(
+            child: Icon(Icons.broken_image, color: Colors.white, size: 50),
+          ),
+    );
+  }
+
+  // One bar per story: done ones full, current one animated
+  Widget progressBars() {
+    return AnimatedBuilder(
+      animation: progress,
+      builder:
+          (context, _) => Row(
+            children: [
+              for (int i = 0; i < stories.length; i++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                        value:
+                            i < index
+                                ? 1
+                                : i == index
+                                ? progress.value
+                                : 0,
+                        minHeight: 2,
+                        backgroundColor: Colors.grey,
+                        valueColor: const AlwaysStoppedAnimation(Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+    );
+  }
+
+  Widget storyHeader(double screen_Width) {
+    return FutureBuilder<DocumentSnapshot>(
+      future: userFuture,
+      builder: (context, snapshot) {
+        final user = snapshot.data?.data() as Map<String, dynamic>? ?? {};
+        final profilePicture = user['ProfilePicture'] as String?;
+        final isVerified = user['isVerified'] ?? false;
+
+        return Row(
+          children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundImage: NetworkImage(
+                profilePicture == null || profilePicture.isEmpty
+                    ? Reused.defaultImage
+                    : profilePicture,
+              ),
+            ),
+            SizedBox(width: screen_Width * .03),
+            AutoSizeText(
+              (user['Username'] ?? '') + " ",
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            Visibility(
+              visible: isVerified,
+              child: const Icon(Icons.verified, color: Colors.blue, size: 15),
+            ),
+            const Spacer(),
+            IconButton(
+              padding: EdgeInsets.zero,
+              color: Colors.white,
+              icon: const Icon(Icons.close),
+              onPressed: close,
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

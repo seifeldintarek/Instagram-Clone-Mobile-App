@@ -28,63 +28,101 @@ String getFileType(String filePath) {
   }
 }
 
+// Picks an image/video from the gallery and opens the add story screen
+Future<void> pickAndAddStory(BuildContext context) async {
+  final filePath = await pickMediaFile();
+  if (filePath == null || !context.mounted) return;
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder:
+          (context) => Addstory(post: filePath, type: getFileType(filePath)),
+    ),
+  );
+}
+
 Widget StoryIcon({
   required BuildContext context,
   required imageUrl,
   bool isSeen = false,
   required double radius,
   required String uid,
+  bool showRing = true,
+  bool showAddBadge = false,
+  VoidCallback? onTap,
 }) {
   return InkWell(
-    onLongPress: () async {
-      await pickMediaFile().then((filePath) {
-        if (filePath != null) {
-          String type = getFileType(filePath);
+    onLongPress: () => pickAndAddStory(context),
+    onTap:
+        onTap ??
+        () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (context) => Addstory(post: filePath, type: type),
-            ),
+            MaterialPageRoute(builder: (context) => Storytemp(uid: uid)),
           );
-        }
-      });
-    },
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => Storytemp(uid: uid)),
-      );
-    },
-    child: Container(
-      padding: EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient:
-            isSeen
-                ? null
-                : LinearGradient(
-                  colors: [
-                    Colors.purple,
-                    Colors.orange,
-                    Colors.red,
-                    Colors.yellow,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-      ),
-      child: Container(
-        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-        child: CircleAvatar(
-          radius: radius,
-          backgroundImage: NetworkImage(imageUrl),
+        },
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          padding: EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient:
+                isSeen || !showRing
+                    ? null
+                    : LinearGradient(
+                      colors: [
+                        Colors.purple,
+                        Colors.orange,
+                        Colors.red,
+                        Colors.yellow,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+            ),
+            child: CircleAvatar(
+              radius: radius,
+              backgroundImage: NetworkImage(imageUrl),
+            ),
+          ),
         ),
-      ),
+        // "+" badge to add a story when there is none
+        if (showAddBadge)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.blue,
+                border: Border.all(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  width: 2,
+                ),
+              ),
+              child: Icon(Icons.add, size: radius * .5, color: Colors.white),
+            ),
+          ),
+      ],
     ),
   );
 }
 
-Widget buildProfilePicture(BuildContext context, double radius, String uid) {
+Widget buildProfilePicture(
+  BuildContext context,
+  double radius,
+  String uid, {
+  bool showRing = true,
+  bool showAddBadge = false,
+  VoidCallback? onTap,
+}) {
   return StreamBuilder<DocumentSnapshot>(
     stream:
         FirebaseFirestore.instance
@@ -98,6 +136,9 @@ Widget buildProfilePicture(BuildContext context, double radius, String uid) {
           imageUrl: Reused.defaultImage,
           radius: radius,
           uid: uid,
+          showRing: showRing,
+          showAddBadge: showAddBadge,
+          onTap: onTap,
         );
       }
 
@@ -112,6 +153,9 @@ Widget buildProfilePicture(BuildContext context, double radius, String uid) {
           imageUrl: Reused.defaultImage,
           radius: radius,
           uid: uid,
+          showRing: showRing,
+          showAddBadge: showAddBadge,
+          onTap: onTap,
         );
       }
 
@@ -120,6 +164,9 @@ Widget buildProfilePicture(BuildContext context, double radius, String uid) {
         imageUrl: imageUrl,
         radius: radius,
         uid: uid,
+        showRing: showRing,
+        showAddBadge: showAddBadge,
+        onTap: onTap,
       );
     },
   );

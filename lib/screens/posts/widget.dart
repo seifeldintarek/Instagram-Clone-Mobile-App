@@ -306,3 +306,11 @@ Future<List<Map<String, String>>> fetchSupabaseUrls(
 
   return results;
 }
+
+// Path of a file inside the Supabase 'posts' bucket from its public URL,
+// e.g. '{uid}/{timestamp}.jpg', or null if the URL isn't from that bucket
+String? postsBucketPath(String? publicUrl) {
+  const bucketPath = '/object/public/posts/';
+  if (publicUrl == null || !publicUrl.contains(bucketPath)) return null;
+  return Uri.decodeFull(publicUrl.split(bucketPath).last.split('?').first);
+}

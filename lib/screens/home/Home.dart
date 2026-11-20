@@ -49,6 +49,21 @@ class _HomeState extends State<Home> {
     await future;
   }
 
+  // Stories stream is cached for the same reason, so it isn't resubscribed
+  // on every rebuild
+  Stream<Set<String>>? storiesStream;
+  List<String> storiesUids = [];
+
+  Stream<Set<String>> getActiveStories(List<String> uids) {
+    final sortedUids = [...uids]..sort();
+    if (storiesStream == null ||
+        sortedUids.join(',') != storiesUids.join(',')) {
+      storiesUids = sortedUids;
+      storiesStream = activeStoryUids(sortedUids);
+    }
+    return storiesStream!;
+  }
+
   // Removes a deleted post from the cached feed without reshuffling it
   Future<void> removeFromFeed(String postId) async {
     final posts = await feedFuture;
@@ -138,49 +153,50 @@ class _HomeState extends State<Home> {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    final followingDocs = snapshot.data!.docs;
-                    final allUids = [
-                      getuid()!,
-                      ...followingDocs.map((doc) => doc.id),
-                    ];
+                    final myUid = getuid()!;
+                    final followingUids =
+                        snapshot.data!.docs.map((doc) => doc.id).toList();
 
-                    return FutureBuilder<List<String>>(
-                      future: filterUidsWithActiveStories(allUids),
+                    return StreamBuilder<Set<String>>(
+                      stream: getActiveStories([myUid, ...followingUids]),
                       builder: (context, activeSnapshot) {
-                        if (!activeSnapshot.hasData) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
+                        final activeUids = activeSnapshot.data ?? {};
 
-                        final activeUids = activeSnapshot.data!;
-                        if (activeUids.isEmpty) {
-                          return Center(
-                            child: Text(
-                              "No active stories",
-                              style: TextStyle(
-                                color: Reused.defaultColor(context),
-                              ),
-                            ),
-                          );
-                        }
+                        // My circle always comes first, then followed
+                        // users that have an active story
+                        final barUids = [
+                          myUid,
+                          ...followingUids.where(activeUids.contains),
+                        ];
 
                         return ListView.separated(
                           scrollDirection: Axis.horizontal,
                           padding: EdgeInsets.symmetric(
                             horizontal: screen_Width * .03,
                           ),
-                          itemCount: activeUids.length,
+                          itemCount: barUids.length,
                           separatorBuilder:
                               (context, index) => const SizedBox(width: 10),
                           itemBuilder: (context, index) {
-                            final uid = activeUids[index];
+                            final uid = barUids[index];
+                            final hasStory = activeUids.contains(uid);
+                            final canAddStory = uid == myUid && !hasStory;
 
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
-                                buildProfilePicture(context, 35, uid),
+                                buildProfilePicture(
+                                  context,
+                                  35,
+                                  uid,
+                                  showRing: hasStory,
+                                  showAddBadge: canAddStory,
+                                  onTap:
+                                      canAddStory
+                                          ? () => pickAndAddStory(context)
+                                          : null,
+                                ),
                                 StreamBuilder<DocumentSnapshot>(
                                   stream:
                                       FirebaseFirestore.instance

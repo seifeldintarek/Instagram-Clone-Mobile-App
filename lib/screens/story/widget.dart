@@ -138,19 +138,17 @@ Future<String?> uploadStorySupabaseAndCreateDoc({
   required bool Function(String) isVideo,
   bool isHighlighted = false,
 }) async {
+  // Grabbed before the awaits, the screen may be gone when the upload ends
+  final messenger = ScaffoldMessenger.of(context);
   final uid = getuid();
   if (uid == null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Not authenticated')));
+    messenger.showSnackBar(const SnackBar(content: Text('Not authenticated')));
     return null;
   }
 
   final file = File(filePath);
   if (!await file.exists()) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('File not found')));
+    messenger.showSnackBar(const SnackBar(content: Text('File not found')));
     return null;
   }
 
@@ -158,9 +156,7 @@ Future<String?> uploadStorySupabaseAndCreateDoc({
 
   final mediaUrl = await uploadToSupabaseStorage(file: file, userId: uid);
   if (mediaUrl == null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Upload failed')));
+    messenger.showSnackBar(const SnackBar(content: Text('Upload failed')));
     return null;
   }
 
@@ -172,9 +168,9 @@ Future<String?> uploadStorySupabaseAndCreateDoc({
     isHighlighted: isHighlighted,
   );
 
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(const SnackBar(content: Text('Story uploaded successfully')));
+  messenger.showSnackBar(
+    const SnackBar(content: Text('Story uploaded successfully')),
+  );
 
   return mediaUrl;
 }

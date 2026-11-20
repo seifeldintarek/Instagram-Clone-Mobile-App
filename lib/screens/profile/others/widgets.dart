@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:instaclone/core/default.dart';
+import 'package:instaclone/screens/posts/widget.dart';
 import 'package:instaclone/screens/notifications/widget.dart';
 import 'package:instaclone/screens/start/widget.dart';
 import 'package:instaclone/l10n/app_localizations.dart';
@@ -170,11 +171,8 @@ Future<void> deletePost(String uid, String postId) async {
   await postRef.delete();
 
   // Remove the file from the Supabase 'posts' bucket
-  const bucketPath = '/object/public/posts/';
-  if (mediaUrl != null && mediaUrl.contains(bucketPath)) {
-    final filePath = Uri.decodeFull(
-      mediaUrl.split(bucketPath).last.split('?').first,
-    );
+  final filePath = postsBucketPath(mediaUrl);
+  if (filePath != null) {
     try {
       await Supabase.instance.client.storage.from('posts').remove([filePath]);
     } catch (e) {

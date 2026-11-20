@@ -85,7 +85,7 @@ class _AddstoryState extends State<Addstory> {
                             },
                             isHighlighted: false,
                           );
-                          Navigator.pop(context);
+                          if (context.mounted) Navigator.pop(context);
                         },
                         icon: Icon(
                           Icons.send_rounded,

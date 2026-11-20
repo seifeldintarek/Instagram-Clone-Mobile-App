@@ -8,6 +8,7 @@ import 'package:instaclone/screens/profile/myprofile/widget.dart';
 import 'package:instaclone/screens/profile/others/widgets.dart';
 import 'package:instaclone/screens/start/widget.dart';
 import 'package:instaclone/screens/templates/widget.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
 Widget buildPostCard({
@@ -208,24 +209,26 @@ List<QueryDocumentSnapshot> rankFeedPosts(
   return feed;
 }
 
-Future<List<String>> filterUidsWithActiveStories(List<String> uids) async {
-  final now = Timestamp.now();
-  final activeUids = <String>[];
+// Users (out of the given ones) that currently have an active story.
+// Stories live in the Supabase 'stories' table, so one realtime query
+// covers everyone and the bar updates by itself when a story is added.
+Stream<Set<String>> activeStoryUids(List<String> uids) {
+  final validUids = uids.where((uid) => uid.trim().isNotEmpty).toList();
 
-  for (final uid in uids) {
-    final query =
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(uid)
-            .collection('stories')
-            .where('expiresAt', isGreaterThan: now)
-            .limit(1)
-            .get();
+  return Supabase.instance.client
+      .from('stories')
+      .stream(primaryKey: ['storyId'])
+      .inFilter('userId', validUids)
+      .map((rows) => activeStories(rows).map((row) => row['userId'] as String))
+      .map((uids) => uids.toSet())
+      .asBroadcastStream();
+}
 
-    if (query.docs.isNotEmpty || uid == getuid()!) {
-      activeUids.add(uid);
-    }
-  }
-
-  return activeUids;
+// Story rows that haven't expired yet
+List<Map<String, dynamic>> activeStories(List<Map<String, dynamic>> rows) {
+  final now = DateTime.now().toUtc();
+  return rows.where((row) {
+    final expiresAt = DateTime.tryParse(row['expiresAt']?.toString() ?? '');
+    return expiresAt != null && expiresAt.isAfter(now);
+  }).toList();
 }
