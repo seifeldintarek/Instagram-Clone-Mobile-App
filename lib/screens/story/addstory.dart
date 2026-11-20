@@ -68,8 +68,9 @@ class _AddstoryState extends State<Addstory> {
                       right: 0,
                       child: IconButton(
                         onPressed: () async {
+                          if (pressed) return;
                           setState(() {
-                            pressed = !pressed;
+                            pressed = true;
                           });
                           await uploadStorySupabaseAndCreateDoc(
                             context: context,

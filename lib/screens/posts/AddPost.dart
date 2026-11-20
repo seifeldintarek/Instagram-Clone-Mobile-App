@@ -156,8 +156,9 @@ class _AddPostState extends State<AddPost> {
                         context,
                         AppLocalizations.of(context)!.upload,
                         () async {
+                          if (!isShown) return;
                           setState(() {
-                            isShown = !isShown;
+                            isShown = false;
                           });
                           setloading();
                           await uploadMediaFile(

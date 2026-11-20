@@ -516,6 +516,11 @@ void showCommentsBottomSheet(
                                   color: Reused.defaultColor(context),
                                 ),
                                 onPressed: () async {
+                                  final text = _commentController.text.trim();
+                                  if (isSending || text.isEmpty) return;
+
+                                  setModalState(() => isSending = true);
+
                                   String? username = await getUsername(
                                     getuid()!,
                                   );
@@ -525,11 +530,6 @@ void showCommentsBottomSheet(
                                     "${username} commented on your post",
                                     postId,
                                   );
-
-                                  final text = _commentController.text.trim();
-                                  if (text.isEmpty) return;
-
-                                  setModalState(() => isSending = true);
 
                                   await FirebaseFirestore.instance
                                       .collection('users')
